@@ -3,8 +3,10 @@ import { renderExtensionTemplateAsync } from '../../../../../scripts/extensions.
 import { EXTENSION_FOLDER } from '../storyline/constants.js';
 import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../../../../../scripts/popup.js';
 import { eventSource, event_types } from '../../../../../script.js';
+import { getContext } from '../../../../../scripts/st-context.js';
 import { getStorylines, getStoryline, deleteStoryline, duplicateStoryline, importStoryline, exportStoryline, countStorylines } from '../storyline/storage.js';
 import { readChatState, startStorylineChat, attachStorylineToCurrentChat, detachStorylineFromCurrentChat } from '../storyline/chat.js';
+import { findHostIndex, listSessions, isSessionOpen, openSession, deleteSession, deleteHostCardWithSessions } from '../storyline/sessions.js';
 import { refreshChatSettingsButton, openChatSettingsPopup, isStoryHubOpen } from './chat-settings.js';
 import { openStorylineEditor } from './editor.js';
 import { downloadStorylineJson, pickJsonFile } from './files.js';
@@ -44,6 +46,43 @@ function openEditor(storylineId) {
     openStorylineEditor(storylineId, {
         onSaved: (saved) => refreshManager({ highlightId: saved?.id }),
     });
+}
+
+/* Sessions per host card, fetched once per Library visit (one request per
+   storyline that has been played). Rows render at once and fill in their
+   session line when the answer arrives. */
+const sessionCache = new Map();
+
+function loadSessions(storyline, { fresh = false } = {}) {
+    const key = String(storyline?.hostAvatar ?? '');
+    if (!key || findHostIndex(storyline) === -1) return Promise.resolve([]);
+    if (fresh) sessionCache.delete(key);
+    if (!sessionCache.has(key)) {
+        sessionCache.set(key, listSessions(storyline).catch((error) => {
+            console.warn('[Storyline] Failed to list sessions:', error);
+            sessionCache.delete(key);
+            return [];
+        }));
+    }
+    return sessionCache.get(key);
+}
+
+/* A session is on screen: sync the chat chip and leave the Library. */
+async function afterSessionOpened() {
+    refreshChatSettingsButton();
+    refreshManager();
+    await managerPopup?.complete(POPUP_RESULT.AFFIRMATIVE);
+}
+
+async function startNewSession(storyline) {
+    if (await startStorylineChat(storyline.id)) {
+        sessionCache.delete(String(getStoryline(storyline.id)?.hostAvatar ?? storyline.hostAvatar ?? ''));
+        await afterSessionOpened();
+    }
+}
+
+function sessionCountLabel(count) {
+    return count === 1 ? tr('1 session') : tr('{n} sessions', { n: count });
 }
 
 function refreshManager({ highlightId = null } = {}) {
@@ -97,11 +136,7 @@ function renderHero() {
                 POPUP_TYPE.CONFIRM,
             );
             if (confirmed !== POPUP_RESULT.AFFIRMATIVE) return;
-            if (await startStorylineChat(active.id)) {
-                refreshChatSettingsButton();
-                refreshManager();
-                await managerPopup?.complete(POPUP_RESULT.AFFIRMATIVE);
-            }
+            await startNewSession(active);
         }));
         const detach = makeAction('fa-solid fa-link-slash', tr('Detach'), ' storyline_mgr_action_danger');
         detach.addEventListener('click', () => runUiAction(detach, async () => {
@@ -179,13 +214,20 @@ function handleRowAction(action, storyline, buttonEl) {
             break;
         }
         case 'start':
+            runUiAction(buttonEl, () => startNewSession(storyline));
+            break;
+        case 'continue':
             runUiAction(buttonEl, async () => {
-                if (await startStorylineChat(storyline.id)) {
-                    refreshChatSettingsButton();
-                    refreshManager();
-                    await managerPopup?.complete(POPUP_RESULT.AFFIRMATIVE);
+                const sessions = await loadSessions(storyline);
+                if (!sessions.length) {
+                    await startNewSession(storyline);
+                    return;
                 }
+                if (await openSession(storyline, sessions[0].name)) await afterSessionOpened();
             });
+            break;
+        case 'sessions':
+            openSessionsPopup(storyline);
             break;
         case 'edit':
             openEditor(storyline.id);
@@ -203,20 +245,149 @@ function handleRowAction(action, storyline, buttonEl) {
         }
         case 'delete':
             runUiAction(buttonEl, async () => {
-                const confirmed = await callGenericPopup(
-                    tr('Delete storyline "{title}"? This cannot be undone. Chats attached to it will fall back to normal behavior.', { title: escapeHtml(storyline.title) }),
-                    POPUP_TYPE.CONFIRM,
-                );
-                if (confirmed !== POPUP_RESULT.AFFIRMATIVE) return;
-                deleteStoryline(storyline.id);
-                if (readChatState()?.storylineId === storyline.id) {
-                    await detachStorylineFromCurrentChat();
-                    refreshChatSettingsButton();
+                const choice = await confirmDeleteStoryline(storyline);
+                if (!choice) return;
+                if (choice.purge) {
+                    if (!(await deleteHostCardWithSessions(storyline))) {
+                        toastr.warning(tr('The story card could not be deleted — the storyline was kept.'), 'Storyline');
+                        return;
+                    }
+                    sessionCache.delete(String(storyline.hostAvatar ?? ''));
                 }
+                deleteStoryline(storyline.id);
+                if (readChatState()?.storylineId === storyline.id) await detachStorylineFromCurrentChat();
+                refreshChatSettingsButton();
                 refreshManager();
             });
             break;
     }
+}
+
+/* Delete confirmation. A played storyline owns a hidden host card and its
+   session chats; the player decides whether those go too (default: keep —
+   deleting a storyline never used to touch chats). Returns null on cancel. */
+async function confirmDeleteStoryline(storyline) {
+    const hostIndex = findHostIndex(storyline);
+    const sessions = hostIndex === -1 ? [] : await loadSessions(storyline);
+
+    const content = makeEl('div', 'storyline_delete_dialog storyline_theme');
+    content.append(
+        makeEl('h3', '', tr('Delete storyline "{title}"?', { title: storyline.title })),
+        makeEl('p', '', tr('This cannot be undone. Chats attached to it fall back to normal behavior.')),
+    );
+    let purge = null;
+    if (hostIndex !== -1) {
+        const label = makeEl('label', 'checkbox_label storyline_delete_purge');
+        purge = document.createElement('input');
+        purge.type = 'checkbox';
+        const labelText = !sessions.length
+            ? tr('Also delete the hidden story card')
+            : sessions.length === 1
+                ? tr('Also delete its 1 saved session and the hidden story card')
+                : tr('Also delete its {n} saved sessions and the hidden story card', { n: sessions.length });
+        label.append(purge, makeEl('span', '', labelText));
+        const hintParams = { name: String(getCardName(hostIndex)) };
+        content.append(label, makeEl('div', 'storyline_field_hint', sessions.length
+            ? tr('Left unticked, the sessions stay in SillyTavern as chats of the hidden card "{name}". Ticking it also closes the chat that is open right now.', hintParams)
+            : tr('Left unticked, the hidden card "{name}" stays in your character list. Ticking it also closes the chat that is open right now.', hintParams)));
+    }
+    const popup = new Popup(content, POPUP_TYPE.CONFIRM, '', { okButton: tr('Delete'), cancelButton: tr('Cancel') });
+    const result = await popup.show();
+    if (result !== POPUP_RESULT.AFFIRMATIVE) return null;
+    return { purge: !!purge?.checked };
+}
+
+function getCardName(characterIndex) {
+    return getContext().characters?.[characterIndex]?.name ?? '';
+}
+
+/* ---------------------------------------------------------------------------
+ * Sessions popup (v0.3.0): every playthrough of one storyline — reopen or
+ * delete, without hunting for the host card in the character list.
+ * ------------------------------------------------------------------------ */
+
+async function openSessionsPopup(storyline) {
+    const content = makeEl('div', 'storyline_sessions storyline_theme');
+    const hero = makeEl('div', 'storyline_popup_hero');
+    const heroIcon = makeEl('div', 'storyline_popup_hero_icon');
+    heroIcon.append(makeEl('i', 'fa-solid fa-clock-rotate-left fa-fw'));
+    const heroMain = makeEl('div', 'storyline_popup_hero_main');
+    heroMain.append(
+        makeEl('div', 'storyline_popup_hero_title', tr('Sessions — {title}', { title: storyline.title })),
+        makeEl('div', 'storyline_popup_hero_sub', tr('Every playthrough of this storyline. Open one to pick it up where you left off.')),
+    );
+    hero.append(heroIcon, heroMain);
+    const list = makeEl('div', 'storyline_sessions_list');
+    content.append(hero, list);
+
+    let popup = null;
+    const render = async ({ fresh = false } = {}) => {
+        const sessions = await loadSessions(storyline, { fresh });
+        list.replaceChildren();
+        if (!sessions.length) {
+            list.append(buildEmptyState({
+                icon: 'fa-solid fa-clock-rotate-left',
+                title: tr('No sessions yet'),
+                sub: tr('Press Play in the Library to start the first one.'),
+            }));
+            return;
+        }
+        for (const session of sessions) {
+            const current = isSessionOpen(storyline, session.name);
+            const row = makeEl('div', `storyline_session_row${current ? ' storyline_session_row_current' : ''}`);
+            const info = makeEl('div', 'storyline_session_info');
+            const title = makeEl('div', 'storyline_session_title');
+            title.append(makeEl('span', 'storyline_mgr_title_text', session.name));
+            if (current) title.append(buildChip({ icon: 'fa-solid fa-circle', label: tr('Playing'), tone: 'good' }));
+            const metaParts = [session.messages === 1 ? tr('1 message') : tr('{n} messages', { n: session.messages })];
+            const played = formatRelativeTime(session.lastPlayed);
+            if (played) metaParts.push(played);
+            info.append(title, makeEl('div', 'storyline_list_meta', metaParts.join(' · ')));
+            if (session.preview) info.append(makeEl('div', 'storyline_session_preview', session.preview.slice(0, 300)));
+
+            const actions = makeEl('div', 'storyline_session_actions');
+            const open = makeButton({
+                icon: 'fa-solid fa-play',
+                label: current ? tr('Return') : tr('Open'),
+                title: current ? tr('This session is open — go back to it') : tr('Continue this session'),
+                className: 'menu_button interactable storyline_button storyline_button_primary',
+            });
+            open.addEventListener('click', () => runUiAction(open, async () => {
+                if (!(await openSession(storyline, session.name))) return;
+                await popup?.complete(POPUP_RESULT.CANCELLED);
+                await afterSessionOpened();
+            }));
+            const remove = makeButton({
+                icon: 'fa-solid fa-trash-can',
+                title: current ? tr('This session is open — switch to another chat before deleting it') : tr('Delete this session'),
+                className: `menu_button menu_button_icon interactable storyline_row_remove${current ? ' disabled' : ''}`,
+            });
+            remove.disabled = current;
+            remove.addEventListener('click', () => runUiAction(remove, async () => {
+                const confirmed = await callGenericPopup(
+                    tr('Delete session "{name}"? Its messages are removed for good.', { name: escapeHtml(session.name) }),
+                    POPUP_TYPE.CONFIRM,
+                    '',
+                    { okButton: tr('Delete'), cancelButton: tr('Cancel') },
+                );
+                if (confirmed !== POPUP_RESULT.AFFIRMATIVE) return;
+                if (await deleteSession(storyline, session.name)) {
+                    toastr.success(tr('Session "{name}" deleted.', { name: session.name }), 'Storyline');
+                } else {
+                    toastr.error(tr('The session could not be deleted.'), 'Storyline');
+                }
+                await render({ fresh: true });
+                refreshManager();
+            }));
+            actions.append(open, remove);
+            row.append(info, actions);
+            list.append(row);
+        }
+    };
+    await render({ fresh: true });
+
+    popup = new Popup(content, POPUP_TYPE.TEXT, '', { okButton: tr('Close'), wide: true, allowVerticalScrolling: true });
+    await popup.show();
 }
 
 function makeMenuItem(action, icon, label, danger = false) {
@@ -267,6 +438,8 @@ function buildListRow(storyline, { active }) {
     const modified = formatRelativeTime(storyline.metadata?.modified);
     if (modified) metaParts.push(tr('edited {time}', { time: modified }));
     info.append(title, makeEl('div', 'storyline_list_meta', metaParts.join(' · ')));
+    const sessionLine = makeEl('div', 'storyline_mgr_sessions storyline_hidden');
+    info.append(sessionLine);
 
     const pitch = String(storyline.plotSummary ?? '').trim();
     if (pitch) info.append(makeEl('div', 'storyline_mgr_pitch', pitch));
@@ -281,6 +454,14 @@ function buildListRow(storyline, { active }) {
         className: 'menu_button interactable storyline_button storyline_button_primary storyline_mgr_start',
     });
     start.dataset.storylineAction = 'start';
+    /* Shown once the storyline has sessions: the main button becomes
+       Continue and this one starts a fresh session. */
+    const fresh = makeButton({
+        icon: 'fa-solid fa-plus',
+        title: tr('Start a new session'),
+        className: 'menu_button menu_button_icon interactable storyline_mgr_new_session storyline_hidden',
+    });
+    fresh.dataset.storylineAction = 'start';
 
     const more = makeButton({
         icon: 'fa-solid fa-ellipsis',
@@ -293,15 +474,36 @@ function buildListRow(storyline, { active }) {
 
     const menu = makeEl('div', 'storyline_row_menu storyline_hidden');
     menu.setAttribute('role', 'menu');
+    const sessionsItem = makeMenuItem('sessions', 'fa-solid fa-clock-rotate-left', tr('Sessions…'));
+    sessionsItem.classList.add('storyline_hidden');
     menu.append(
+        sessionsItem,
         makeMenuItem('edit', 'fa-solid fa-pen-to-square', tr('Edit')),
         makeMenuItem('duplicate', 'fa-solid fa-clone', tr('Duplicate')),
         makeMenuItem('export', 'fa-solid fa-file-export', tr('Export JSON')),
         makeMenuItem('delete', 'fa-solid fa-trash-can', tr('Delete'), true),
     );
 
-    actions.append(start, more, menu);
+    actions.append(start, fresh, more, menu);
     row.append(open, actions);
+
+    if (findHostIndex(storyline) !== -1) {
+        loadSessions(storyline).then((sessions) => {
+            if (!sessions.length) return;
+            const played = formatRelativeTime(sessions[0].lastPlayed);
+            sessionLine.replaceChildren(
+                makeEl('i', 'fa-solid fa-clock-rotate-left fa-fw'),
+                makeEl('span', '', [sessionCountLabel(sessions.length), played ? tr('played {time}', { time: played }) : ''].filter(Boolean).join(' · ')),
+            );
+            sessionLine.classList.remove('storyline_hidden');
+            start.dataset.storylineAction = 'continue';
+            start.title = tr('Continue the latest session: {name}', { name: sessions[0].name });
+            start.setAttribute('aria-label', start.title);
+            start.querySelector('span').textContent = tr('Continue');
+            fresh.classList.remove('storyline_hidden');
+            sessionsItem.classList.remove('storyline_hidden');
+        });
+    }
     return row;
 }
 
@@ -488,6 +690,7 @@ export async function openStorylineManager() {
             managerFilterEl = managerRoot.querySelector('#storyline_mgr_filter');
             searchTerm = '';
             categoryFilter = '';
+            sessionCache.clear();
 
             if (managerSearchEl) {
                 managerSearchEl.value = '';

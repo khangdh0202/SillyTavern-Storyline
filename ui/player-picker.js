@@ -7,11 +7,13 @@ import { Popup, POPUP_TYPE } from '../../../../../scripts/popup.js';
 import { getContext } from '../../../../../scripts/st-context.js';
 import { getThumbnailUrl } from '../../../../../script.js';
 import { makeEl, buildChip } from './util.js';
+import { HOST_CARD_PREFIX } from '../storyline/constants.js';
 import { tr } from '../storyline/i18n.js';
 
 export async function pickPlayerCard({ defaultAvatar = '', sub = '' } = {}) {
     const context = getContext();
-    const cards = (context.characters ?? []).filter((card) => card?.avatar);
+    /* Never offer Storyline's own internal host cards as the player. */
+    const cards = (context.characters ?? []).filter((card) => card?.avatar && !String(card.avatar).startsWith(HOST_CARD_PREFIX));
     const personaName = String(context.name1 ?? 'User');
 
     const content = makeEl('div', 'storyline_scenario_picker storyline_theme');
@@ -45,6 +47,7 @@ export async function pickPlayerCard({ defaultAvatar = '', sub = '' } = {}) {
         const avatarBox = makeEl('div', 'storyline_hub_cast_avatar');
         if (avatar) {
             const img = document.createElement('img');
+            img.loading = 'lazy';
             img.src = getThumbnailUrl('avatar', avatar);
             img.alt = name;
             avatarBox.append(img);

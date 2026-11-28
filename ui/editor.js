@@ -206,7 +206,7 @@ function closeSubview(root, subview) {
 /* Commit the subview text into the hidden field. Returns false when over
    the limit (caller keeps the subview open). Used by Done, Back AND Save —
    edits in the subview are never silently dropped (U5). */
-function commitStorytellerSubview(root, { silent = false } = {}) {
+function commitStorytellerSubview(root, { silent = false, keepOpen = false } = {}) {
     const subview = root.querySelector('#storyline_storyteller_subview');
     if (!subview.classList.contains('storyline_subview_open')) return true;
     const hidden = root.querySelector('#storyline_editor_storyteller_prompt');
@@ -221,7 +221,7 @@ function commitStorytellerSubview(root, { silent = false } = {}) {
     const changed = next !== hidden.value;
     hidden.value = next;
     refreshStorytellerLabels(root);
-    closeSubview(root, subview);
+    if (!keepOpen) closeSubview(root, subview);
     if (changed) {
         hidden.dispatchEvent(new Event('input', { bubbles: true }));
         if (!silent) toastr.info(tr('Narration Style updated — Save Storyline to keep it.'), 'Storyline');
@@ -546,6 +546,48 @@ function wireFunctionsSubview(root, state) {
 }
 
 /* ---------------------------------------------------------------------------
+ * Reorderable rows: an up/down pair. The row keeps keyboard focus on the
+ * button that moved it, so it can be walked several steps in a row.
+ * ------------------------------------------------------------------------ */
+
+function makeMoveButtons(row) {
+    const build = (direction) => makeButton({
+        icon: direction < 0 ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down',
+        title: direction < 0 ? tr('Move up') : tr('Move down'),
+        className: `menu_button menu_button_icon interactable storyline_row_move ${direction < 0 ? 'storyline_row_move_up' : 'storyline_row_move_down'}`,
+    });
+    const up = build(-1);
+    const down = build(1);
+    up.addEventListener('click', () => {
+        const previous = row.previousElementSibling;
+        if (!previous) return;
+        previous.before(row);
+        refreshMoveButtons(row.parentElement);
+        requestRefresh(row);
+        (up.classList.contains('storyline_invisible') ? down : up).focus();
+    });
+    down.addEventListener('click', () => {
+        const next = row.nextElementSibling;
+        if (!next) return;
+        next.after(row);
+        refreshMoveButtons(row.parentElement);
+        requestRefresh(row);
+        (down.classList.contains('storyline_invisible') ? up : down).focus();
+    });
+    return [up, down];
+}
+
+/* First row has no "up", last row has no "down". */
+function refreshMoveButtons(list) {
+    if (!list) return;
+    const rows = Array.from(list.children).filter((child) => child.querySelector('.storyline_row_move'));
+    rows.forEach((row, index) => {
+        row.querySelector('.storyline_row_move_up')?.classList.toggle('storyline_invisible', index === 0);
+        row.querySelector('.storyline_row_move_down')?.classList.toggle('storyline_invisible', index === rows.length - 1);
+    });
+}
+
+/* ---------------------------------------------------------------------------
  * Openings (scenarios).
  * ------------------------------------------------------------------------ */
 
@@ -559,9 +601,10 @@ function buildScenarioRow(scenario) {
     title.placeholder = tr('Opening title (e.g. "The lamp goes dark")');
     title.maxLength = 200;
     title.value = scenario.title ?? '';
-    const up = makeButton({ icon: 'fa-solid fa-arrow-up', title: tr('Move up'), className: 'menu_button menu_button_icon interactable storyline_row_move' });
+    const [up, down] = makeMoveButtons(row);
+    const duplicate = makeButton({ icon: 'fa-solid fa-copy', title: tr('Duplicate opening'), className: 'menu_button menu_button_icon interactable storyline_row_duplicate' });
     const remove = makeButton({ icon: 'fa-solid fa-trash-can', title: tr('Remove opening'), className: 'menu_button menu_button_icon interactable storyline_row_remove' });
-    header.append(index, title, up, remove);
+    header.append(index, title, up, down, duplicate, remove);
 
     const content = document.createElement('textarea');
     content.classList.add('storyline_control', 'storyline_textarea', 'storyline_scenario_row_content');
@@ -570,12 +613,16 @@ function buildScenarioRow(scenario) {
     content.value = scenario.content ?? '';
     wrapWithExpandButton(content);
 
-    up.addEventListener('click', () => {
-        const previous = row.previousElementSibling;
-        if (previous) {
-            previous.before(row);
-            requestRefresh(row);
-        }
+    duplicate.addEventListener('click', () => {
+        const name = title.value.trim();
+        const copy = buildScenarioRow({
+            id: uuidv4(),
+            title: (name ? tr('{title} (copy)', { title: name }) : '').slice(0, title.maxLength),
+            content: content.value,
+        });
+        row.after(copy);
+        requestRefresh(copy);
+        copy.querySelector('.storyline_scenario_row_title')?.focus();
     });
     remove.addEventListener('click', () => {
         const list = row.parentElement;
@@ -590,8 +637,8 @@ function buildScenarioRow(scenario) {
 function renumberScenarios(root) {
     root.querySelectorAll(SCENARIO_ROWS).forEach((row, index) => {
         row.querySelector('.storyline_row_index').textContent = String(index + 1);
-        row.querySelector('.storyline_row_move')?.classList.toggle('storyline_invisible', index === 0);
     });
+    refreshMoveButtons(root.querySelector('#storyline_editor_scenarios'));
 }
 
 /* ---------------------------------------------------------------------------
@@ -664,7 +711,10 @@ function buildCastRow(link) {
     const expand = makeButton({ icon: 'fa-solid fa-chevron-down', title: tr('Aliases & note'), className: 'menu_button menu_button_icon interactable storyline_cast_expand' });
     expand.setAttribute('aria-expanded', 'false');
     const remove = makeButton({ icon: 'fa-solid fa-trash-can', title: tr('Remove {name} from the cast', { name: displayName }), className: 'menu_button menu_button_icon interactable storyline_row_remove' });
-    main.append(avatarBox, text, always, full, expand, remove);
+    /* Order is priority: when the character budget runs short the planner
+       keeps the cards higher in this list. */
+    const [up, down] = makeMoveButtons(row);
+    main.append(avatarBox, text, always, full, up, down, expand, remove);
 
     const details = makeEl('div', 'storyline_cast_details storyline_hidden');
     const aliases = document.createElement('input');
@@ -726,6 +776,7 @@ function refreshCastMeta(root) {
     const count = root.querySelector('#storyline_editor_cast_count');
     if (count) count.textContent = rows.length ? String(rows.length) : '';
     const list = root.querySelector('#storyline_editor_characters');
+    refreshMoveButtons(list);
     if (list && !rows.length && !list.querySelector('.storyline_empty')) {
         list.append(Object.assign(makeEl('div', 'storyline_empty storyline_empty_compact'), {
             textContent: tr('No characters yet — a storyline works perfectly without them. Add cards to give the world recurring faces.'),
@@ -759,8 +810,8 @@ async function addCharacters(root) {
 
 function buildLorebookRow(link, worldNames) {
     const row = makeEl('div', 'storyline_lorebook_row');
-    /* Keep fields the UI does not edit (e.g. an imported enabled:false) —
-       the old rebuild re-enabled every book on Save (U11). */
+    /* Keep fields the UI does not edit — the old rebuild dropped them on
+       Save (U11). */
     row.__storylineLink = link && typeof link === 'object' ? link : null;
 
     const header = makeEl('div', 'storyline_row_header');
@@ -785,8 +836,17 @@ function buildLorebookRow(link, worldNames) {
         select.append(option);
     }
     if (link?.name) select.value = link.name;
+    /* Off keeps the link (mode, token cap) but sends nothing to the AI. */
+    const enabled = makeToggleChip(tr('On'), tr('Switch this lorebook on or off without unlinking it'), link?.enabled !== false, 'storyline_lorebook_enabled');
+    const refreshEnabled = () => {
+        const on = enabled.getAttribute('aria-pressed') === 'true';
+        enabled.querySelector('span').textContent = on ? tr('On') : tr('Off');
+        row.classList.toggle('storyline_lorebook_row_off', !on);
+    };
+    enabled.addEventListener('storyline-toggle', refreshEnabled);
+    refreshEnabled();
     const remove = makeButton({ icon: 'fa-solid fa-trash-can', title: tr('Unlink lorebook'), className: 'menu_button menu_button_icon interactable storyline_row_remove' });
-    header.append(icon, select, remove);
+    header.append(icon, select, enabled, remove);
 
     const body = makeEl('div', 'storyline_lorebook_body');
     const mode = document.createElement('select');
@@ -880,6 +940,7 @@ function updateEditorHero(root) {
     if (root.dataset.storylineDirty === '1') {
         chips.push(buildChip({ icon: 'fa-solid fa-circle', label: tr('Unsaved'), tone: 'warn' }));
     }
+    root.querySelector('.storyline_act_save_now')?.classList.toggle('storyline_save_idle', root.dataset.storylineDirty !== '1');
     const chipBox = root.querySelector('#storyline_editor_hero_chips');
     chipBox.replaceChildren(...chips);
     chipBox.title = tr('{openings} opening(s) · {cast} cast · ≈ {tokens} fixed prompt tokens', { openings: stats.openings, cast: stats.cast, tokens: stats.tokens });
@@ -1193,7 +1254,7 @@ function collectStoryline(root, storyline) {
                 name,
                 mode: row.querySelector('.storyline_lorebook_row_mode').value === 'full' ? 'full' : 'smart',
                 maxTokens: Number(row.querySelector('.storyline_lorebook_row_tokens').value) || LOREBOOK_TOKENS_DEFAULT,
-                enabled: original.enabled !== false,
+                enabled: row.querySelector('.storyline_lorebook_enabled').getAttribute('aria-pressed') === 'true',
             };
         })
         .filter(Boolean);
@@ -1237,16 +1298,24 @@ export async function openStorylineEditor(storylineId, { onSaved } = {}) {
         toastr.info(tr('This storyline is already open in an editor.'), 'Storyline');
         return openEditors.get(storylineId);
     }
-    const run = openStorylineEditorInner(storylineId, { onSaved });
+    /* A new storyline gets its id on the first in-place save: register it so
+       the Library cannot open a second editor on it. */
+    const keys = [key];
+    const claimId = (id) => {
+        if (!id || keys.includes(id)) return;
+        keys.push(id);
+        openEditors.set(id, run);
+    };
+    const run = openStorylineEditorInner(storylineId, { onSaved, claimId });
     openEditors.set(key, run);
     try {
         return await run;
     } finally {
-        openEditors.delete(key);
+        for (const entry of keys) openEditors.delete(entry);
     }
 }
 
-async function openStorylineEditorInner(storylineId, { onSaved } = {}) {
+async function openStorylineEditorInner(storylineId, { onSaved, claimId } = {}) {
     const base = storylineId ? getStoryline(storylineId) : null;
     if (storylineId && !base) {
         toastr.error(tr('Storyline "{id}" not found.', { id: storylineId }), 'Storyline');
@@ -1562,58 +1631,134 @@ async function openStorylineEditorInner(storylineId, { onSaved } = {}) {
             .catch((error) => console.warn('[Storyline] Banner migration failed:', error));
     }
 
-    let saved = null;
+    /* Everything that follows a successful save. Runs after EVERY save —
+       in place or on close — so the Library / Hub behind the editor and the
+       open chat never lag behind what is stored. */
+    let lastSavedBanner = originalBanner;
+    const afterSave = (saved) => {
+        claimId?.(saved.id);
+        onSaved?.(saved);
+        /* A changed speaker label reaches the messages already in the open
+           chat (no-op unless that chat runs a storyline; idempotent). */
+        import('../storyline/chat.js')
+            .then((chatModule) => chatModule.relabelAllNarrativeMessages())
+            .catch((error) => console.warn('[Storyline] Post-save relabel failed:', error));
+        /* Runtime cast add (v0.1.15): a card linked mid-story gets its
+           default state seeded into the open chat right away — the bridge
+           no-ops unless THIS storyline is the chat's storyline. */
+        import('../storyline/world-state-bridge.js')
+            .then((bridge) => bridge.seedCastStatesAfterStorylineSave(saved.id))
+            .catch((error) => console.warn('[Storyline] Post-save cast seed failed:', error));
+        /* v0.2.0: a changed banner reaches the existing host card (the
+           story avatar in chats), not only brand-new host cards. */
+        const banner = String(saved.banner ?? '');
+        if (saved.hostAvatar && banner !== lastSavedBanner) {
+            import('../storyline/host.js')
+                .then((host) => host.updateHostBanner(saved))
+                .then((updated) => {
+                    if (updated) toastr.success(tr('Story avatar updated with the new banner.'), 'Storyline');
+                })
+                .catch((error) => {
+                    console.warn('[Storyline] Banner → host avatar update failed:', error);
+                    toastr.warning(tr('The banner was saved, but the story avatar could not be updated.'), 'Storyline');
+                });
+        }
+        lastSavedBanner = banner;
+    };
+
+    /* An open Narration subview counts as an edit too. */
+    const isDirty = () => {
+        const subviewText = root.querySelector('#storyline_storyteller_subview.storyline_subview_open #storyline_storyteller_textarea')?.value;
+        const subviewDirty = subviewText !== undefined
+            && subviewText !== (root.querySelector('#storyline_editor_storyteller_prompt').value || DEFAULT_STORYTELLER_PROMPT);
+        return subviewDirty || ui.collect() !== ui.snapshot;
+    };
+
+    /* The one save path (header Save, Ctrl+S, Save & close). Returns false
+       when the save was refused — the caller keeps the editor open. */
+    const persist = ({ keepSubviewOpen = false } = {}) => {
+        if (!commitStorytellerSubview(root, { silent: true, keepOpen: keepSubviewOpen })) return false;
+        let saved;
+        try {
+            saved = saveStoryline(collectStoryline(root, storyline));
+        } catch (error) {
+            toastr.error(String(error?.message ?? error), 'Storyline');
+            return false;
+        }
+        /* The stored copy is the new base: later collects carry its id,
+           timestamps and host link, and "Unsaved" compares against it. */
+        Object.assign(storyline, structuredClone(saved));
+        ui.snapshot = ui.collect();
+        root.querySelector('#storyline_detail_modified').textContent = formatTimestamp(saved.metadata?.modified);
+        toastr.success(tr('Storyline "{title}" saved.', { title: saved.title }), 'Storyline');
+        afterSave(saved);
+        return true;
+    };
+
+    /* Save in place (v0.3.0): the editor stays open. */
+    const saveButton = root.querySelector('.storyline_act_save_now');
+    upgradeControl(saveButton, { label: tr('Save (Ctrl+S)') });
+    const saveLabel = saveButton.querySelector('span');
+    const saveIcon = saveButton.querySelector('i');
+    let saveFlashTimer = null;
+    const saveNow = () => {
+        if (!persist({ keepSubviewOpen: true })) return;
+        refreshSummaryNow(root);
+        saveButton.classList.add('storyline_save_done');
+        saveIcon.className = 'fa-solid fa-check fa-fw';
+        saveLabel.textContent = tr('Saved');
+        if (saveFlashTimer) clearTimeout(saveFlashTimer);
+        saveFlashTimer = setTimeout(() => {
+            saveFlashTimer = null;
+            saveButton.classList.remove('storyline_save_done');
+            saveIcon.className = 'fa-solid fa-floppy-disk fa-fw';
+            saveLabel.textContent = tr('Save');
+        }, 1800);
+    };
+    saveButton.addEventListener('click', saveNow);
+
     const popup = new Popup(root, POPUP_TYPE.TEXT, '', {
-        okButton: tr('Save Storyline'),
-        cancelButton: tr('Cancel'),
+        okButton: tr('Save & close'),
+        cancelButton: tr('Close'),
         wide: true,
         large: true,
         onClosing: async (p) => {
             if (p.result !== POPUP_RESULT.AFFIRMATIVE) {
-                /* An open Narration subview counts as an edit too. */
-                const subviewText = root.querySelector('#storyline_storyteller_subview.storyline_subview_open #storyline_storyteller_textarea')?.value;
-                const subviewDirty = subviewText !== undefined
-                    && subviewText !== (root.querySelector('#storyline_editor_storyteller_prompt').value || DEFAULT_STORYTELLER_PROMPT);
-                if (ui.collect() === ui.snapshot && !subviewDirty) return true;
+                if (!isDirty()) return true;
                 const answer = await callGenericPopup(tr('Discard unsaved changes?'), POPUP_TYPE.CONFIRM, '', { okButton: tr('Discard'), cancelButton: tr('Keep editing') });
                 /* AFFIRMATIVE = discard: allow the close (ST blocks the close
                    on any falsy return). Anything else keeps editing. */
                 return answer === POPUP_RESULT.AFFIRMATIVE;
             }
-            /* Save while the Narration subview is open: commit it first. */
-            if (!commitStorytellerSubview(root, { silent: true })) return false;
-            try {
-                saved = saveStoryline(collectStoryline(root, storyline));
-                toastr.success(tr('Storyline "{title}" saved.', { title: saved.title }), 'Storyline');
-                return true;
-            } catch (error) {
-                toastr.error(String(error?.message ?? error), 'Storyline');
-                return false;
-            }
+            return persist();
         },
     });
-    await popup.show();
-    if (ui.summaryTimer) clearTimeout(ui.summaryTimer);
-    if (!saved) return;
 
-    onSaved?.(saved);
-    /* Runtime cast add (v0.1.15): a card linked mid-story gets its default
-       state seeded into the open chat right away — the bridge no-ops unless
-       THIS storyline is the chat's storyline. */
-    import('../storyline/world-state-bridge.js')
-        .then((bridge) => bridge.seedCastStatesAfterStorylineSave(saved.id))
-        .catch((error) => console.warn('[Storyline] Post-save cast seed failed:', error));
-    /* v0.2.0: a changed banner now reaches the existing host card (the story
-       avatar in chats); before, it only applied to brand-new host cards. */
-    if (saved.hostAvatar && String(saved.banner ?? '') !== originalBanner) {
-        import('../storyline/host.js')
-            .then((host) => host.updateHostBanner(saved))
-            .then((updated) => {
-                if (updated) toastr.success(tr('Story avatar updated with the new banner.'), 'Storyline');
-            })
-            .catch((error) => {
-                console.warn('[Storyline] Banner → host avatar update failed:', error);
-                toastr.warning(tr('The banner was saved, but the story avatar could not be updated.'), 'Storyline');
-            });
+    /* Ctrl+S / Cmd+S saves while the editor is the top-most dialog (not
+       while the expanded editor or a picker sits above it). The browser's
+       own "save page" never opens while an editor is on screen. */
+    const onKeydown = (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || String(event.key).toLowerCase() !== 's') return;
+        if (!root.isConnected) return;
+        event.preventDefault();
+        const openDialogs = document.querySelectorAll('dialog[open]');
+        if (openDialogs[openDialogs.length - 1] !== popup.dlg) return;
+        saveNow();
+    };
+    /* Reload / tab close with unsaved edits: let the browser ask first. */
+    const onBeforeUnload = (event) => {
+        if (!root.isConnected || !isDirty()) return;
+        event.preventDefault();
+        event.returnValue = '';
+    };
+    document.addEventListener('keydown', onKeydown, true);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    try {
+        await popup.show();
+    } finally {
+        document.removeEventListener('keydown', onKeydown, true);
+        window.removeEventListener('beforeunload', onBeforeUnload);
+        if (ui.summaryTimer) clearTimeout(ui.summaryTimer);
+        if (saveFlashTimer) clearTimeout(saveFlashTimer);
     }
 }

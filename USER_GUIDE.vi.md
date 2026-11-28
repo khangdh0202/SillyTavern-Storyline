@@ -48,8 +48,8 @@ Có **hai tầng** dữ liệu, hiểu được hai tầng này là hiểu đư�
 2. Bấm **icon sách vàng** trên thanh công cụ (cùng hàng Persona / World Info) — hoặc menu đũa phép (Extensions) → *Storylines*.
 3. Bấm **New**. Đặt **tiêu đề** và viết **World & Plot** (điều AI cần biết về bối cảnh). Mọi thứ khác là tuỳ chọn và có mặc định hợp lý.
 4. (Tuỳ chọn) Thêm một **Opening** — đoạn kể mở màn của mỗi session.
-5. Mở tab **Check**: danh sách kiểm tra cho biết còn thiếu gì. Bấm **Save Storyline**.
-6. Bấm **Play** → chọn bạn chơi vai ai và opening nào → **Start session**. Gõ hành động của nhân vật; Người Kể Chuyện sẽ kể.
+5. Mở tab **Check**: danh sách kiểm tra cho biết còn thiếu gì. Bấm **Save** (hoặc Ctrl+S) — editor vẫn mở — hoặc **Save & close**.
+6. Bấm **Play** → chọn bạn chơi vai ai và opening nào → **Start session**. Gõ hành động của nhân vật; Người Kể Chuyện sẽ kể. Lần sau, chính nút đó đổi thành **Continue** và mở lại session gần nhất.
 
 Không cần chọn character card, không cần group chat, không cần cấu hình gì thêm.
 
@@ -59,13 +59,14 @@ Thư viện Truyện là dashboard quản lý, mở từ thanh trên cùng, menu
 - **Thanh tiêu đề** — **New** (tạo mới), **Import** (file JSON) và ô chọn **Ngôn ngữ giao diện** (English / Tiếng Việt — hoặc `/storyline lang en|vi`).
 - **Dải chat hiện tại** — một dòng: storyline đang chơi trong chat này kèm **Hub**, **New session**, **Detach**; hoặc *Normal chat* kèm **Attach…**.
 - **Tìm kiếm** — theo tiêu đề, thể loại và pitch. Bộ lọc thể loại xuất hiện khi có từ hai thể loại trở lên.
-- **Mỗi dòng** — ảnh banner, tiêu đề (chip *Playing* cho truyện đang chơi), thể loại · cast · opening · function · lần sửa cuối, và **Pitch** (2 dòng).
-  - **Play** bắt đầu session mới (xem mục 5).
+- **Mỗi dòng** — ảnh banner, tiêu đề (chip *Playing* cho truyện đang chơi), thể loại · cast · opening · function · lần sửa cuối, **dòng phiên chơi** (*3 phiên · chơi 2 giờ trước*) khi truyện đã được chơi, và **Pitch** (2 dòng).
+  - **Play** bắt đầu session đầu tiên (xem mục 5). Khi đã có session, nút đổi thành **Continue** — mở lại session gần nhất — và nút **+** bên cạnh để bắt đầu session mới.
   - Bấm vào chính thẻ để **sửa**.
-  - **⋯** mở Edit / Duplicate / Export JSON / Delete. Esc hoặc bấm ra ngoài để đóng menu.
+  - **⋯** mở Sessions… / Edit / Duplicate / Export JSON / Delete. Esc hoặc bấm ra ngoài để đóng menu.
+  - **Sessions…** liệt kê mọi lần chơi của truyện (tên, số tin nhắn, lần chơi cuối, dòng cuối) kèm **Open** và **Delete**. Session đang mở không xoá được từ đây.
 - Bản nhân bản và bản import được báo và tô sáng trong danh sách.
 
-Xoá một storyline không bao giờ xoá chat của bạn — các session vẫn còn như chat SillyTavern bình thường; chỉ định nghĩa truyện bị xoá.
+Xoá một storyline luôn hỏi trước. Mặc định chỉ định nghĩa truyện bị xoá — các session vẫn còn như chat SillyTavern bình thường, nằm dưới host card ẩn của truyện. Tick **Xoá luôn các phiên chơi đã lưu và thẻ ẩn của truyện** để xoá cả những thứ đó (chat đang mở lúc ấy cũng bị đóng).
 
 ## 4. Trình soạn thảo Storyline
 Mở bằng **New** hoặc bấm vào một truyện. Phần đầu hiện banner, tiêu đề và các chip nhỏ (thể loại, số opening, cast, kích thước prompt, và **Unsaved** khi có thay đổi chưa lưu). Sáu tab, theo thứ tự bạn thường cần:
@@ -99,13 +100,15 @@ Narration Style và Output Reminder có thể override **theo chat** (mục 10).
 Quy ước của editor:
 
 - Mọi ô văn bản dài có nút **mở rộng** — editor lớn với bộ đếm ký tự/token trực tiếp.
-- **Save Storyline** để lưu; Cancel / Esc / × chỉ hỏi *Discard unsaved changes?* khi thật sự có thay đổi.
-- Trong trình soạn Narration Style, **Back** giữ nguyên chỉnh sửa (Save Storyline mới lưu).
+- **Save** ở đầu editor (hoặc **Ctrl+S** / **Cmd+S**) lưu và giữ editor mở; **Save & close** lưu rồi đóng. Close / Esc / × chỉ hỏi *Discard unsaved changes?* khi thật sự có thay đổi; reload trang khi còn chỉnh sửa chưa lưu thì trình duyệt sẽ hỏi lại.
+- Trong trình soạn Narration Style, **Back** giữ nguyên chỉnh sửa (Save mới lưu).
+- **Opening** có thể chuyển lên/xuống và nhân bản. Dòng **Cast** có thể chuyển lên/xuống — thứ tự là độ ưu tiên: khi ngân sách nhân vật thiếu chỗ, thẻ đứng trên được giữ trước.
+- Mỗi **lorebook liên kết** có công tắc **On / Off**: Off vẫn giữ liên kết và cài đặt nhưng không gửi gì cho AI.
 - **Banner**: thu nhỏ còn ≤512 px JPEG. Đổi banner rồi lưu sẽ cập nhật luôn avatar của truyện trong các session đã có.
 - **Storyline cũ** còn chữ trong field *Plot (User)* cũ sẽ hiện ghi chú ở tab Story kèm nút **Merge into Pitch** (field đó trước giờ không hiển thị ở đâu và không gửi cho AI).
 
 ## 5. Bắt đầu một session
-Bấm **Play** trên một dòng của thư viện (hoặc `/storyline new <title|id>`). Một màn **Start session** duy nhất hiện ra:
+Bấm **Play** trên một dòng của thư viện — hoặc **+** khi truyện đã có session — (hoặc `/storyline new <title|id>`). Một màn **Start session** duy nhất hiện ra:
 
 - **Pitch** của truyện, kèm banner và thể loại.
 - **You play as** — persona của bạn hoặc bất kỳ character card nào (tìm kiếm được; card mặc định của truyện nằm trên cùng và được đánh dấu).
@@ -116,7 +119,7 @@ Phía sau, một **host card** ẩn mang tên truyện giữ chat (nội dung ca
 
 **Attach** (`/storyline attach <title|id>`, hoặc *Attach…* trong Thư viện) gắn storyline vào chat **hiện tại**, giữ toàn bộ lịch sử. Nếu truyện có nhiều opening và chat đang trống, một picker hiện ra (*Start blank* để bỏ qua).
 
-**Detach** (`/storyline detach`, hoặc Hub → Detach) hỏi xác nhận rồi chỉ xoá metadata Storyline; chat và lịch sử vẫn còn.
+**Detach** (`/storyline detach`, hoặc Hub → Advanced → Detach from this chat) hỏi xác nhận rồi chỉ xoá metadata Storyline; chat và lịch sử vẫn còn.
 
 ## 6. Chơi: Người Kể Chuyện làm gì
 
@@ -143,10 +146,12 @@ Mọi thứ khác giữ nguyên SillyTavern bản gốc: streaming, abort, regen
 Nút cạnh ô nhập chat (chỉ hiện trong chat Storyline) mở dashboard của session hiện tại. Badge hiện số NPC đã ghi (ẩn khi chưa có); trạng thái cảnh báo nghĩa là có function đang bật nhưng model không gọi được tool.
 
 - **Phần đầu** — banner, tiêu đề, thể loại · tên session, chip (góc nhìn, function đang bật, world state, cảnh báo không có function calling).
-- **Hành động** — Edit, Library, New session, Detach.
-- **Prompt budget** — thanh so sánh block truyện và lịch sử chat với cửa sổ context thật của model; **Measure** dựng prompt ngay mà không gửi gì.
-- **Perspective**, **Story Functions** (chỉ khi truyện có function), **Cast** (người chơi + nhân vật liên kết), **Story NPCs** (chỉ khi dùng name generator hoặc đã có NPC), **This chat's prompt overrides** (thu gọn) — xem mục 8–12.
-- **Chân trang** — nút **Prompt debug** và **NPC data**.
+- **Hành động** — Edit, Library, New session.
+- Ba tab (Hub nhớ tab đang xem trong lúc còn mở):
+  - **Session** — **Prompt budget** (thanh so sánh block truyện và lịch sử chat với cửa sổ context thật của model; **Measure** dựng prompt ngay mà không gửi gì), **Perspective**, và **Story Functions** (chỉ khi truyện có function): mỗi function một dòng kèm công tắc; icon ⓘ cho biết function làm gì.
+  - **Cast** — thẻ người chơi + nhân vật liên kết, và **Story NPCs** (chỉ khi dùng name generator hoặc đã có NPC).
+  - **Advanced** — **This chat's prompt overrides**, **Diagnostics** (**Prompt debug**, **NPC data**) và **Detach from this chat**.
+- Xem mục 8–12 cho từng phần.
 
 ## 8. Góc nhìn (perspective)
 
@@ -257,7 +262,7 @@ Mỗi storyline xuất thành file JSON (Thư viện → ⋯ → Export JSON, ho
 | Story NPCs | biến cục bộ chat `storylineState` (trong file chat) |
 | Host cards | character card thường, cờ nội bộ `storyline-host-<id>`, nội dung không bao giờ được dùng |
 
-Detach chỉ xoá metadata key. Xoá storyline vẫn giữ nguyên các chat. Mọi thứ nằm trên máy bạn.
+Detach chỉ xoá metadata key. Xoá storyline vẫn giữ nguyên các chat, trừ khi bạn tick tuỳ chọn dọn dẹp trong hộp xác nhận. Mọi thứ nằm trên máy bạn.
 
 ## 17. Tích hợp tuỳ chọn
 
@@ -291,7 +296,7 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 - **Bảng token PromptManager** (kiểu OpenAI) hiển thị số đếm trước override — chỉ là thẩm mỹ.
 - **Không mô phỏng nền**: truyện chỉ tiến triển khi bạn gửi tin nhắn hoặc kích hoạt generation.
 - **Linked lorebook** không hỗ trợ chèn theo position/depth, đệ quy, khớp vector, scan depth riêng từng entry, sticky/cooldown hay inclusion group.
-- **Budget token** là xấp xỉ theo ký tự (~4 ký tự/token) — cố ý, không async tokenizer trong đường nóng.
+- **Budget token** là ước lượng có trọng số theo hệ chữ (~4 ký tự/token với tiếng Anh; tiếng Việt, Trung, Nhật, Hàn và các hệ chữ khác tính nhiều hơn) — cố ý, không async tokenizer trong đường nóng.
 - **Relabel-on-render** chỉ sửa chip "Narrator" trên tin nhắn vừa render; attach giữa chừng để lại chip cũ tới khi tin nhắn render lại.
 - **Session cũ**: chat tạo trước luồng đặt tên single-file có thể còn file mồ côi `<host> - <timestamp>` (xoá tay); dense map công tắc function giữ function thêm sau ở trạng thái off tới khi tạo session mới.
 - Đệ quy tool-call bị chặn bởi `RECURSE_LIMIT` (5) của SillyTavern; fallback text của name generator kế thừa API/preset hiện tại và có thể fail trên reasoning model có budget hoàn thành nhỏ.

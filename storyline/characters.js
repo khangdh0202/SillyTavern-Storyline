@@ -1,6 +1,9 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { characters, getOneCharacter } from '../../../../../script.js';
-import { CHARS_PER_TOKEN } from './constants.js';
+import { estimateTokens, truncateToTokenBudget } from './tokens.js';
+
+/* Re-exported: most modules import the token helpers from here. */
+export { estimateTokens, truncateToTokenBudget };
 
 const cardCache = new Map();
 
@@ -76,20 +79,6 @@ export function getCardBookEntries(card) {
             name: String(entry.name ?? entry.comment ?? `Entry ${entry.id ?? ''}`).trim(),
             content: String(entry.content ?? '').trim(),
         }));
-}
-
-export function estimateTokens(text) {
-    return Math.ceil(String(text ?? '').length / CHARS_PER_TOKEN);
-}
-
-export function truncateToTokenBudget(text, tokenBudget) {
-    const input = String(text ?? '').trim();
-    if (!input) return '';
-    const maxChars = Math.max(0, Math.floor(tokenBudget)) * CHARS_PER_TOKEN;
-    if (input.length <= maxChars) return input;
-    const slice = input.slice(0, maxChars);
-    const cut = Math.max(slice.lastIndexOf('\n'), slice.lastIndexOf('. '), slice.lastIndexOf(' '));
-    return (cut > 0 ? slice.slice(0, cut) : slice).trim();
 }
 
 function matchesName(haystack, link) {

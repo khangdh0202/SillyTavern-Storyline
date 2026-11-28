@@ -1,6 +1,6 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { getActiveFunctionsForChat } from './functions.js';
-import { CHARS_PER_TOKEN } from './constants.js';
+import { estimateTokens, truncateToTokenBudget } from './tokens.js';
 import { readChatState, isStorylineChat } from './chat.js';
 import { getStoryline } from './storage.js';
 
@@ -149,16 +149,6 @@ export function supports(capability) {
     const api = getApi();
     if (!api) return false;
     return Array.isArray(api.capabilities) && api.capabilities.includes(capability);
-}
-
-function truncateToTokenBudget(text, tokenBudget) {
-    const input = String(text ?? '').trim();
-    if (!input) return '';
-    const maxChars = Math.max(0, Math.floor(tokenBudget)) * CHARS_PER_TOKEN;
-    if (input.length <= maxChars) return input;
-    const slice = input.slice(0, maxChars);
-    const cut = Math.max(slice.lastIndexOf('\n'), slice.lastIndexOf('. '), slice.lastIndexOf(' '));
-    return (cut > 0 ? slice.slice(0, cut) : slice).trim();
 }
 
 export function isWorldStateFunctionActive(storyline, chatState) {
@@ -461,7 +451,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
             const remaining = totalBudget - totalTokens;
             const block = renderEntityBlock(projection, link, Math.min(perEntityBudget, remaining));
             if (!block) continue;
-            const tokens = Math.ceil(block.length / CHARS_PER_TOKEN);
+            const tokens = estimateTokens(block);
             if (totalTokens + tokens > totalBudget) break;
             totalTokens += tokens;
             entityBlocks.push(block);
@@ -480,7 +470,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         if (userProbe.ok && userProbe.value?.ok) {
             const block = renderEntityBlock(userProbe.value, null, Math.min(perEntityBudget, totalBudget - totalTokens));
             if (block) {
-                const tokens = Math.ceil(block.length / CHARS_PER_TOKEN);
+                const tokens = estimateTokens(block);
                 if (totalTokens + tokens <= totalBudget) {
                     totalTokens += tokens;
                     entityBlocks.push(block);

@@ -24,6 +24,15 @@ Group Chat:      several characters are talking to me.
 Storyline:       a story is being narrated around me.
 ```
 
+## What's new in v0.3.0
+
+- **Continue where you left off** — a played story shows *Continue* (reopens the latest session), a **+** for a new session, and a **Sessions…** list to reopen or delete any playthrough.
+- **Save without closing** — a Save button in the editor header and **Ctrl+S**; the browser warns before a reload throws away unsaved edits.
+- **Reorder and duplicate** — move openings and cast up/down (cast order is budget priority), duplicate an opening, switch a linked lorebook On/Off.
+- **Story Hub in three tabs** — Session · Cast · Advanced; functions are one line each, and Detach moved out of the way.
+- **Token counts that fit your language** — Vietnamese, Japanese, Chinese, Korean and other scripts are no longer counted as if they were English, so long non-English stories stop overflowing the context; with the better count, the story may now use 85% of the prompt window instead of 70%.
+- **Tidy deletes** — deleting a storyline can also remove its sessions and hidden card.
+
 ## What's new in v0.2.0
 
 - **Redesigned editor** — six tabs in the order you write a story (Story · Openings · Cast · Narration · Extras · Check), "Sent to AI" / "Players only" labels on every field, and a **Readiness checklist** that jumps to whatever is missing.

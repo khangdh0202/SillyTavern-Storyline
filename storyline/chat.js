@@ -1,5 +1,5 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
-import { chat, chat_metadata, clearChat, addOneMessage, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats } from '../../../../../script.js';
+import { chat, chat_metadata, clearChat, addOneMessage, substituteParams, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats } from '../../../../../script.js';
 import { saveMetadataDebounced } from '../../../../../scripts/extensions.js';
 import { Popup, POPUP_TYPE } from '../../../../../scripts/popup.js';
 import { getContext } from '../../../../../scripts/st-context.js';
@@ -186,7 +186,11 @@ async function seedScenario(chatState, choice = undefined) {
         is_user: false,
         is_system: false,
         send_date: context.humanizedDateTime(),
-        mes: scenario.content,
+        /* Resolve macros ONCE, like ST does for a card's first message: the
+           chat renders message 0 through substituteParams for display only,
+           so a raw "{{user}}" stayed in the saved text and went to the AI
+           literally (history is never macro-substituted). */
+        mes: substituteParams(scenario.content),
         extra: { api: 'storyline', model: 'scenario', gen_id: Date.now() },
     };
     chat.push(message);
@@ -331,13 +335,7 @@ export async function attachStorylineToCurrentChat(storylineId) {
        chip name until a re-render. mes.name persists in the chat file, so
        ONE idempotent pass here is enough (already-labeled messages skip in
        O(1)). */
-    for (let index = 0; index < chat.length; index++) {
-        try {
-            relabelNarrativeMessage(index);
-        } catch (error) {
-            console.warn('[Storyline] Relabel sweep failed for message', index, error);
-        }
-    }
+    relabelAllNarrativeMessages();
     void seedCastStatesAfterMetadata();
     toastr.success(tr('Storyline "{title}" attached to the current chat.', { title: storyline.title }), 'Storyline');
     return true;
@@ -349,6 +347,20 @@ export async function detachStorylineFromCurrentChat() {
     await getContext().saveMetadata();
     toastr.info(tr('Storyline detached. This chat behaves as a normal chat again.'), 'Storyline');
     return true;
+}
+
+/* One idempotent pass over the open chat (already-labeled messages skip in
+   O(1)). Used after attach and after the speaker label is edited — message
+   names persist in the chat file, so old replies kept the previous label. */
+export function relabelAllNarrativeMessages() {
+    if (!readChatState()) return;
+    for (let index = 0; index < chat.length; index++) {
+        try {
+            relabelNarrativeMessage(index);
+        } catch (error) {
+            console.warn('[Storyline] Relabel sweep failed for message', index, error);
+        }
+    }
 }
 
 export function relabelNarrativeMessage(messageId) {

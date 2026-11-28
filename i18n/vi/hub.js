@@ -135,4 +135,6 @@ export default {
     'Search character cards…': 'Tìm thẻ nhân vật…',
     'storyline default': 'mặc định của Storyline',
     'Uses your current persona ("{name}") as the player.': 'Dùng persona hiện tại của bạn ("{name}") làm người chơi.',
+    /* v0.3.0 — Hub tabs */
+    'Detach from this chat': 'Gỡ khỏi chat này',
 };

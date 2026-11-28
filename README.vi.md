@@ -24,6 +24,15 @@ Group Chat:      vài nhân vật đang nói với tôi.
 Storyline:       một câu chuyện đang được kể quanh tôi.
 ```
 
+## Có gì mới ở v0.3.0
+
+- **Chơi tiếp chỗ đang dở** — truyện đã chơi hiện nút *Continue* (mở lại session gần nhất), nút **+** để bắt đầu session mới, và danh sách **Sessions…** để mở lại hoặc xoá từng lần chơi.
+- **Lưu mà không cần đóng** — nút Save ở đầu editor và **Ctrl+S**; trình duyệt cảnh báo trước khi reload làm mất chỉnh sửa chưa lưu.
+- **Sắp xếp và nhân bản** — chuyển opening và cast lên/xuống (thứ tự cast là độ ưu tiên budget), nhân bản opening, bật/tắt lorebook liên kết.
+- **Story Hub chia ba tab** — Session · Cast · Advanced; mỗi function một dòng, nút Detach được dời ra chỗ khó bấm nhầm.
+- **Đếm token đúng theo ngôn ngữ** — tiếng Việt, Nhật, Trung, Hàn và các hệ chữ khác không còn bị đếm như tiếng Anh, nên truyện dài không phải tiếng Anh hết bị tràn context; nhờ đếm sát hơn, truyện được dùng 85% cửa sổ prompt thay vì 70%.
+- **Xoá gọn** — xoá storyline có thể xoá luôn các session và thẻ ẩn của nó.
+
 ## Có gì mới ở v0.2.0
 
 - **Editor thiết kế lại** — sáu tab theo đúng thứ tự viết truyện (Story · Openings · Cast · Narration · Extras · Check), nhãn "Sent to AI" / "Players only" trên từng field, và **danh sách Readiness** bấm vào là nhảy tới chỗ còn thiếu.

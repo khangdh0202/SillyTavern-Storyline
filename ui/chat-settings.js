@@ -32,6 +32,10 @@ let chatSettingsButton = null;
 let hubRoot = null;
 let hubPopup = null;
 let npcSearchTerm = '';
+/* Tab on screen (v0.3.0) — kept while the Hub stays open, so a partial
+   re-render or a trip to the editor comes back to the same place. */
+const HUB_DEFAULT_TAB = 'session';
+let hubTab = HUB_DEFAULT_TAB;
 
 /* ---------------------------------------------------------------------------
  * Send-form button: live badge + health state, opens the Story Hub dashboard.
@@ -263,7 +267,13 @@ function renderActions(root, storyline) {
         }
     }));
 
-    const detach = makeAction('fa-solid fa-link-slash', tr('Detach'), ' storyline_hub_action_danger');
+    /* Detach lives on the Advanced tab (v0.3.0): next to "New session" it
+       was one slip away from the most used button. */
+    const detach = makeButton({
+        icon: 'fa-solid fa-link-slash',
+        label: tr('Detach from this chat'),
+        className: 'menu_button interactable storyline_button storyline_hub_detach',
+    });
     detach.addEventListener('click', () => runUiAction(detach, async () => {
         const confirmed = await callGenericPopup(
             tr('Detach this storyline from the chat? The messages stay, but the chat behaves like a normal chat again.'),
@@ -277,7 +287,8 @@ function renderActions(root, storyline) {
         }
     }));
 
-    container.replaceChildren(edit, library, newSession, detach);
+    container.replaceChildren(edit, library, newSession);
+    root.querySelector('#storyline_hub_detach_slot')?.replaceChildren(detach);
 }
 
 function renderPerspective(root) {
@@ -351,7 +362,9 @@ function updatePromptsSummary(root) {
     if (!state) return;
     const custom = ['storytellerPromptOverride', 'outputReminderOverride'].filter((key) => getOverrideValue(key)).length;
     state.textContent = custom ? tr('{n} custom', { n: custom }) : '';
-    if (custom) root.querySelector('#storyline_hub_prompts')?.setAttribute('open', '');
+    /* The tab carries the count, so an override is never out of sight. */
+    const tabCount = root.querySelector('#storyline_hub_tab_advanced_count');
+    if (tabCount) tabCount.textContent = custom ? String(custom) : '';
 }
 
 function renderPrompts(root, storyline) {
@@ -624,6 +637,8 @@ function renderCast(root, storyline) {
     const cast = Array.isArray(storyline.characters) ? storyline.characters : [];
     const castCount = root.querySelector('#storyline_hub_cast_count');
     if (castCount) castCount.textContent = cast.length ? tr('{n} linked', { n: cast.length }) : '';
+    const tabCount = root.querySelector('#storyline_hub_tab_cast_count');
+    if (tabCount) tabCount.textContent = cast.length ? String(cast.length) : '';
     if (!cast.length) {
         container.append(buildEmptyState({
             icon: 'fa-solid fa-users',
@@ -710,10 +725,22 @@ function renderFunctions(root, storyline, chatState) {
         const row = makeEl('div', 'storyline_function_toggle_row');
 
         const label = makeEl('div', 'storyline_function_toggle_label');
-        label.append(
-            makeEl('div', 'storyline_function_toggle_name', tr(builtIn.name)),
-            makeEl('div', 'storyline_function_toggle_mode', tr(builtIn.description ?? FUNCTION_MODE_LABELS[entry.mode] ?? '')),
-        );
+        const nameLine = makeEl('div', 'storyline_function_toggle_name');
+        nameLine.append(makeEl('span', '', tr(builtIn.name)));
+        const description = makeEl('div', 'storyline_function_toggle_mode storyline_hidden', tr(builtIn.description ?? FUNCTION_MODE_LABELS[entry.mode] ?? ''));
+        const info = makeButton({
+            icon: 'fa-solid fa-circle-info',
+            title: tr('About {name}', { name: tr(builtIn.name) }),
+            className: 'storyline_function_toggle_info',
+        });
+        info.setAttribute('aria-expanded', 'false');
+        info.addEventListener('click', () => {
+            const opening = description.classList.contains('storyline_hidden');
+            description.classList.toggle('storyline_hidden', !opening);
+            info.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
+        nameLine.append(info);
+        label.append(nameLine, description);
 
         const isRequired = entry.mode === 'required';
         const control = makeButton({
@@ -828,7 +855,36 @@ function renderHub(sections = null) {
     if (needs('footer')) renderFooter(hubRoot);
 }
 
+function wireHubTabs(root) {
+    const tabs = Array.from(root.querySelectorAll('.storyline_hub_tabs .storyline_tab'));
+    const panels = root.querySelectorAll('.storyline_tab_panel');
+    const activate = (target) => {
+        hubTab = target;
+        for (const tab of tabs) {
+            const active = tab.dataset.tab === target;
+            tab.classList.toggle('storyline_tab_active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            tab.tabIndex = active ? 0 : -1;
+        }
+        for (const panel of panels) panel.classList.toggle('storyline_tab_panel_active', panel.dataset.panel === target);
+    };
+    for (const tab of tabs) {
+        upgradeControl(tab, { role: 'tab', label: tab.querySelector('span')?.textContent.trim() ?? '' });
+        tab.addEventListener('click', () => activate(tab.dataset.tab));
+        /* Arrow-key navigation between tabs (WAI-ARIA tabs pattern). */
+        tab.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            event.preventDefault();
+            const next = tabs[(tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+            next.focus();
+            activate(next.dataset.tab);
+        });
+    }
+    activate(tabs.some((tab) => tab.dataset.tab === hubTab) ? hubTab : HUB_DEFAULT_TAB);
+}
+
 function wireHub(root) {
+    wireHubTabs(root);
     wirePerspective(root);
     wireCustomPrompts(root);
     const search = root.querySelector('#storyline_hub_npc_search');
@@ -873,6 +929,7 @@ export async function openChatSettingsPopup() {
             hubRoot = $(content)[0];
             localizeTree(hubRoot);
             npcSearchTerm = '';
+            hubTab = HUB_DEFAULT_TAB;
             wireHub(hubRoot);
             renderHub();
 

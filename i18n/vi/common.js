@@ -73,6 +73,10 @@ export default {
     /* index.js fake tool transcript warning */
     'The AI wrote a tool call as story text. It did not run, so nothing was updated. Swipe to regenerate.': 'AI đã viết lệnh gọi tool thành chữ trong truyện. Lệnh đó không chạy nên không có gì được cập nhật. Hãy swipe để tạo lại.',
 
+    /* Generation errors */
+    'Story prompt could not be built — generation stopped. {message}': 'Không dựng được prompt của truyện — đã dừng tạo phản hồi. {message}',
+    'The Storyline linked to this chat was not found. Detach it via the Storylines menu or restore the storyline.': 'Không tìm thấy Storyline gắn với chat này. Hãy gỡ nó trong menu Storyline hoặc khôi phục lại storyline.',
+
     /* Language switch */
     'Usage: /storyline lang en|vi': 'Cách dùng: /storyline lang en|vi',
     'Interface language': 'Ngôn ngữ giao diện',

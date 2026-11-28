@@ -17,22 +17,23 @@ import { getStoryline } from './storage.js';
 import { readChatState, getChatSettings } from './chat.js';
 import { selectRelevantCharacters, getCardText, getCardBookEntries, resolveCard, truncateToTokenBudget, estimateTokens } from './characters.js';
 import { getUsableFunctionsForChat, getEffectiveInstruction, isFunctionCallingAvailable } from './functions.js';
-import { buildNpcSection, listNpcs } from './data.js';
+import { buildNpcSection, listNpcs, PROMPT_NPC_LIMIT } from './data.js';
 import { buildLorebookContext } from './lorebooks.js';
 import { buildWorldStateContext, isWorldStateAvailable, isWorldStateFunctionActive, resolveName } from './world-state-bridge.js';
 import { buildDiceContext, stripDiceMarkers } from './dice-weaver-bridge.js';
 import { buildMemoryContext, RECENT_WINDOW as RECENT_SCAN_MESSAGES } from './memory-weaver-bridge.js';
 import { getHostInfo } from './host.js';
+import { tr } from './i18n.js';
 
 export let lastBuildInfo = null;
 
 /* Prompt budget planner (invariant #20): the override must fit max_context.
-   The override owns ~70% of the window; system blocks + tail instructions go
+   The override owns ~85% of the window; system blocks + tail instructions go
    first, history gets whatever remains (never below MIN_HISTORY_BUDGET).
    ST does NOT trim the overridden prompt afterwards (script.js hands
    generate_data.prompt straight to the network), so overflowing here means
    an API error or silent server-side cut — this planner is the only guard. */
-const PROMPT_BUDGET_SHARE = 0.7;
+const PROMPT_BUDGET_SHARE = 0.85;
 const MIN_HISTORY_BUDGET = 256;
 
 /* Cut scale — cheapest narrative loss first. Protected (never listed):
@@ -231,7 +232,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const storyline = getStoryline(chatState.storylineId);
     if (!storyline) {
         console.warn(`[Storyline] Storyline "${chatState.storylineId}" referenced by this chat no longer exists. Skipping Storyline context.`);
-        window.toastr?.error?.('The Storyline linked to this chat was not found. Detach it via the Storylines menu or restore the storyline.', 'Storyline');
+        window.toastr?.error?.(tr('The Storyline linked to this chat was not found. Detach it via the Storylines menu or restore the storyline.'), 'Storyline');
         return null;
     }
 
@@ -355,7 +356,10 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
 
     let trackedNames = null;
     if (isWorldStateFunctionActive(storyline, chatState) && isWorldStateAvailable()) {
-        trackedNames = new Set(listNpcs().map((npc) => npc.name).filter((name) => !!resolveName(name)));
+        /* Only the NPCs the block actually shows need the [tracked] probe:
+           resolving the whole archive cost one Character State call per NPC
+           on every generation. Same newest-first order as buildNpcSection. */
+        trackedNames = new Set(listNpcs(PROMPT_NPC_LIMIT).map((npc) => npc.name).filter((name) => !!resolveName(name)));
     }
 
     addSection('npcs', 'Known NPCs', buildNpcSection(trackedNames));

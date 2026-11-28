@@ -22,7 +22,7 @@
 
 import { name1 } from '../../../../../script.js';
 import { getActiveFunctionsForChat } from './functions.js';
-import { CHARS_PER_TOKEN } from './constants.js';
+import { estimateTokens } from './tokens.js';
 import { listNpcs } from './data.js';
 
 const MEMORY_KEEPER_FUNCTION_ID = 'memory_keeper';
@@ -187,7 +187,7 @@ function recallLocally(api, recentText, names) {
             const body = text.length > LINE_CHAR_MAX ? `${text.slice(0, LINE_CHAR_MAX - 1).trimEnd()}…` : text;
             const attributes = (Array.isArray(entry.entities) ? entry.entities : []).join(', ');
             const line = `- ${attributes ? `(${attributes}) ` : ''}${body}${Number(entry.importance) >= 3 ? ' [core]' : ''}`;
-            const tokens = Math.ceil(line.length / CHARS_PER_TOKEN);
+            const tokens = estimateTokens(line);
             if (used + tokens > TOKEN_BUDGET) continue;
             lines.push(line);
             used += tokens;

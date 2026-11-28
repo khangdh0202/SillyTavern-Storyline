@@ -48,8 +48,8 @@ There are **two layers** of data, and understanding them explains most of how St
 2. Click the **golden book icon** in the top toolbar (same row as Persona / World Info) — or use the wand (Extensions) menu → *Storylines*.
 3. Click **New**. Give it a **title** and write the **World & Plot** (what the AI should know about the setting). Everything else is optional and has sensible defaults.
 4. (Optional) Add an **Opening** — the first narration of every session.
-5. Open the **Check** tab: the readiness checklist tells you what is missing. **Save Storyline**.
-6. Press **Play** → choose who you play as and which opening → **Start session**. Type what your character does; the Storyteller narrates.
+5. Open the **Check** tab: the readiness checklist tells you what is missing. Press **Save** (or Ctrl+S) — the editor stays open — or **Save & close**.
+6. Press **Play** → choose who you play as and which opening → **Start session**. Type what your character does; the Storyteller narrates. Next time, the same button reads **Continue** and reopens your latest session.
 
 No character card selection is needed, no group chat, nothing else to configure.
 
@@ -59,13 +59,14 @@ The Story Library is the management dashboard, reachable from the top bar, the w
 - **Title bar** — **New** (create), **Import** (JSON file) and the **interface language** dropdown (English / Tiếng Việt — also `/storyline lang en|vi`).
 - **Current chat strip** — one line: the storyline playing in this chat with **Hub**, **New session**, **Detach**; or *Normal chat* with **Attach…**.
 - **Search** — matches title, category and pitch. The category filter appears once you have two or more categories.
-- **Rows** — banner thumbnail, title (with a *Playing* chip for the current story), category · cast · openings · functions · last edit, and the **Pitch** (two lines).
-  - **Play** starts a new session (see section 5).
+- **Rows** — banner thumbnail, title (with a *Playing* chip for the current story), category · cast · openings · functions · last edit, a **sessions line** (*3 sessions · played 2 hours ago*) once the story has been played, and the **Pitch** (two lines).
+  - **Play** starts the first session (see section 5). Once sessions exist the button becomes **Continue** — it reopens the most recent one — and a **+** button next to it starts a new session.
   - Click the card itself to **edit** it.
-  - **⋯** opens Edit / Duplicate / Export JSON / Delete. Esc or a click elsewhere closes the menu.
+  - **⋯** opens Sessions… / Edit / Duplicate / Export JSON / Delete. Esc or a click elsewhere closes the menu.
+  - **Sessions…** lists every playthrough of the story (name, message count, last played, last line) with **Open** and **Delete**. The session that is open right now cannot be deleted from here.
 - Duplicates and imports are announced and highlighted in the list.
 
-Deleting a storyline never deletes your chats — the sessions remain as normal SillyTavern chats; only the story definition is removed.
+Deleting a storyline asks first. By default only the story definition is removed — its sessions remain as normal SillyTavern chats under the story's hidden host card. Tick **Also delete its saved sessions and the hidden story card** to remove those too (this also closes the chat that is open at that moment).
 
 ## 4. The Storyline Editor
 Open via **New** or by clicking a story. The header shows the banner, title and small chips (category, openings, cast, prompt size, and **Unsaved** while you have changes). Six tabs, in the order you usually need them:
@@ -99,13 +100,15 @@ Narration Style and Output Reminder can be overridden **per chat** (section 10).
 Editor conventions:
 
 - Every long text field has an **expand** button — a large editor with a live character/token counter.
-- **Save Storyline** saves; Cancel / Esc / × asks *Discard unsaved changes?* only when something really changed.
-- In the Narration Style sub-editor, **Back** keeps your edits (Save Storyline stores them).
+- **Save** in the header (or **Ctrl+S** / **Cmd+S**) saves and keeps the editor open; **Save & close** saves and closes. Close / Esc / × asks *Discard unsaved changes?* only when something really changed, and reloading the page with unsaved edits makes the browser ask first.
+- In the Narration Style sub-editor, **Back** keeps your edits (Save stores them).
+- **Openings** can be moved up/down and duplicated. **Cast** rows can be moved up/down — the order is the priority: when the character budget runs short, cards higher in the list are kept first.
+- Each **linked lorebook** has an **On / Off** switch: Off keeps the link and its settings but sends nothing to the AI.
 - **Banner**: resized to ≤512 px JPEG. Changing it and saving also updates the story's avatar in existing sessions.
 - **Older storylines** that still have text in the old *Plot (User)* field show a note on the Story tab with **Merge into Pitch** (that field was never shown anywhere and never sent to the AI).
 
 ## 5. Starting a session
-Press **Play** on a library row (or `/storyline new <title|id>`). One **Start session** screen appears:
+Press **Play** on a library row — or **+** when the story already has sessions — (or `/storyline new <title|id>`). One **Start session** screen appears:
 
 - **Pitch** of the story, with banner and category.
 - **You play as** — your persona or any character card (searchable; the story's default is on top and marked).
@@ -116,7 +119,7 @@ Behind the scenes a dedicated, hidden **host card** named after the story holds 
 
 **Attach** (`/storyline attach <title|id>`, or *Attach…* in the Library) connects a storyline to your **current** chat, keeping all history. If the story has several openings and the chat is empty, a picker appears (*Start blank* skips it).
 
-**Detach** (`/storyline detach`, or Hub → Detach) asks for confirmation, then removes only the Storyline metadata; the chat and its history stay.
+**Detach** (`/storyline detach`, or Hub → Advanced → Detach from this chat) asks for confirmation, then removes only the Storyline metadata; the chat and its history stay.
 
 ## 6. Playing: what the Storyteller does
 
@@ -143,10 +146,12 @@ Everything else stays native SillyTavern: streaming, abort, regenerate, swipes, 
 The button next to the chat input (visible only in Storyline chats) opens the dashboard of the current session. Its badge shows the number of recorded NPCs (hidden while there are none); a warning state means functions are on but the model cannot call tools.
 
 - **Header** — banner, title, category · session name, chips (perspective, active functions, world state, no-function-calling warning).
-- **Actions** — Edit, Library, New session, Detach.
-- **Prompt budget** — a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything.
-- **Perspective**, **Story Functions** (only if the story has any), **Cast** (player + linked characters), **Story NPCs** (only when the name generator is used or NPCs exist), **This chat's prompt overrides** (collapsed) — see sections 8–12.
-- **Footer** — **Prompt debug** and **NPC data** buttons.
+- **Actions** — Edit, Library, New session.
+- Three tabs (the Hub remembers the one you were on while it stays open):
+  - **Session** — **Prompt budget** (a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything), **Perspective**, and **Story Functions** (only if the story has any): one line per function with its switch; the ⓘ icon shows what the function does.
+  - **Cast** — the player card + linked characters, and **Story NPCs** (only when the name generator is used or NPCs exist).
+  - **Advanced** — **This chat's prompt overrides**, **Diagnostics** (**Prompt debug**, **NPC data**) and **Detach from this chat**.
+- See sections 8–12 for each block.
 
 ## 8. Perspective
 
@@ -257,7 +262,7 @@ Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Edito
 | Story NPCs | chat-local variable `storylineState` (inside the chat file) |
 | Host cards | normal character cards, `storyline-host-<id>` internal flag, content never used |
 
-Detaching removes only the metadata key. Deleting a storyline leaves chats intact. Everything stays on your machine.
+Detaching removes only the metadata key. Deleting a storyline leaves chats intact unless you tick the cleanup option in the confirmation. Everything stays on your machine.
 
 ## 17. Optional integrations
 
@@ -291,7 +296,7 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 - The **PromptManager token breakdown** (OpenAI-style) shows pre-override counts — cosmetic only.
 - **No background simulation**: the story advances only when you send a message or trigger a generation.
 - **Linked lorebooks** do not support position/depth injection, recursion, vector matching, per-entry scan depth, sticky/cooldown or inclusion groups.
-- **Token budgets** are character-based approximations (~4 chars/token) — deliberate, no async tokenizer in the hot path.
+- **Token budgets** are estimates weighted by script (~4 chars/token for English; Vietnamese, Chinese, Japanese, Korean and other scripts count more) — deliberate, no async tokenizer in the hot path.
 - **Relabel-on-render** fixes the "Narrator" chip only on newly rendered messages; attaching mid-chat leaves old chips until they re-render.
 - **Legacy sessions**: chats created before the single-file naming flow may hold orphan `<host> - <timestamp>` files (delete manually); dense function-toggle maps keep later-added functions off until a new session is created.
 - Tool-call recursion is bounded by SillyTavern's `RECURSE_LIMIT` (5); the name generator's text fallback inherits the current API/preset and can fail on reasoning models with a small completion budget.

@@ -178,4 +178,14 @@ export default {
     'misunderstandings, plans that backfire': 'hiểu lầm, kế hoạch phản tác dụng',
     'The {genre} template is already in the Story Rules.': 'Mẫu {genre} đã có trong Luật truyện.',
     'Added the {genre} template to the Story Rules — edit it freely, then Save.': 'Đã thêm mẫu {genre} vào Luật truyện — sửa tuỳ ý rồi bấm Lưu.',
+    /* v0.3.0 — save in place, reordering, lorebook switch */
+    'Save (Ctrl+S)': 'Lưu (Ctrl+S)',
+    'Saved': 'Đã lưu',
+    'Save & close': 'Lưu & đóng',
+    'Move down': 'Chuyển xuống',
+    'Duplicate opening': 'Nhân bản mở đầu',
+    '{title} (copy)': '{title} (bản sao)',
+    'On': 'Bật',
+    'Off': 'Tắt',
+    'Switch this lorebook on or off without unlinking it': 'Bật hoặc tắt lorebook này mà không cần gỡ liên kết',
 };

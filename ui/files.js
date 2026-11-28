@@ -5,7 +5,10 @@ export function downloadStorylineJson(storyline) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `storyline-${String(storyline.title || 'export').replace(/[^\w\-]+/g, '_').toLowerCase()}.json`;
+    /* Keep letters of every script: the old ASCII-only filter turned a
+       Vietnamese or Japanese title into a row of underscores. */
+    const slug = String(storyline.title || '').normalize('NFC').replace(/[^\p{L}\p{N}\-]+/gu, '_').replace(/^_+|_+$/g, '').toLowerCase();
+    anchor.download = `storyline-${slug || 'export'}.json`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();

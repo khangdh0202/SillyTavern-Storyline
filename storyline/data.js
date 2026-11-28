@@ -4,6 +4,8 @@ import { getLocalVariable, setLocalVariable } from '../../../../../scripts/varia
 export const STORYLINE_DATA_VARIABLE = 'storylineState';
 const DATA_VERSION = 1;
 const MAX_LISTED_NPCS = 100;
+/* NPCs rendered into the Known NPCs prompt block (newest first). */
+export const PROMPT_NPC_LIMIT = 30;
 /* NPC names come from model tool output: never let one rewrite the map's
    prototype (`__proto__`) or alias a built-in (`constructor`). */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -79,7 +81,7 @@ export function recordGeneratedNpc(name, parameters = {}) {
     return saveStorylineData(state);
 }
 
-export function buildNpcSection(trackedNames = null, maxNpcs = 30) {
+export function buildNpcSection(trackedNames = null, maxNpcs = PROMPT_NPC_LIMIT) {
     const state = getStorylineData();
     const allNames = Object.keys(state.npcs);
     if (!allNames.length) return '';

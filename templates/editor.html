@@ -10,6 +10,7 @@
                 <div class="storyline_editor_hero_title" id="storyline_editor_hero_title">Untitled Storyline</div>
             </div>
             <div class="storyline_editor_hero_chips" id="storyline_editor_hero_chips"></div>
+            <div class="menu_button interactable storyline_button storyline_button_primary storyline_act_save_now storyline_save_idle" title="Save (Ctrl+S)"><i class="fa-solid fa-floppy-disk fa-fw"></i><span>Save</span></div>
         </div>
         <div class="storyline_tabs" role="tablist">
             <div class="storyline_tab storyline_tab_active" data-tab="story"><i class="fa-solid fa-book-open fa-fw"></i><span>Story</span></div>
@@ -206,7 +207,7 @@
                     <i class="fa-solid fa-user-group fa-fw"></i> Characters
                     <span class="storyline_hub_count" id="storyline_editor_cast_count"></span>
                 </div>
-                <div class="storyline_field_hint">Existing character cards that live in this world. They never take turns: a character enters the prompt only when its name (or an alias) appears in recent messages, trimmed to the budget. <b>Always</b> = always in the prompt; <b>Full</b> = the whole card, untrimmed.</div>
+                <div class="storyline_field_hint">Existing character cards that live in this world. They never take turns: a character enters the prompt only when its name (or an alias) appears in recent messages, trimmed to the budget. <b>Always</b> = always in the prompt; <b>Full</b> = the whole card, untrimmed. Order is priority: when the prompt runs short, characters higher in the list are kept first.</div>
                 <div class="storyline_cast_toolbar">
                     <div class="menu_button interactable storyline_act_add_character storyline_button storyline_button_primary"><i class="fa-solid fa-user-plus fa-fw"></i><span>Add characters</span></div>
                     <input type="search" id="storyline_cast_filter" class="storyline_control storyline_cast_filter" placeholder="Filter cast…" autocomplete="off" spellcheck="false" />
@@ -327,7 +328,7 @@
                 </div>
                 <div class="storyline_token_note">Used once, not in the running prompt</div>
                 <div class="storyline_token_row"><span>Openings</span><b id="storyline_token_scenarios">0</b></div>
-                <div class="storyline_field_hint storyline_token_hint">Rough estimate (~4 characters per token). Characters, lorebooks and extension blocks are added per turn on top of this. Keeping the fixed total under ~2k tokens leaves the most room for the story itself.</div>
+                <div class="storyline_field_hint storyline_token_hint">Rough estimate (~4 characters per token in English, fewer in other languages). Characters, lorebooks and extension blocks are added per turn on top of this. Keeping the fixed total under ~2k tokens leaves the most room for the story itself.</div>
             </div>
             <div class="storyline_card">
                 <div class="storyline_card_title"><i class="fa-solid fa-plug fa-fw"></i> Functions &amp; Integrations</div>

@@ -3,6 +3,7 @@ import { eventSource, event_types, stopGeneration } from '../../../../../script.
 import { buildStorylineContext } from './context.js';
 import { readChatState } from './chat.js';
 import { getContext } from '../../../../../scripts/st-context.js';
+import { tr } from './i18n.js';
 
 /* A recorded generation that never reaches a prompt-ready event (interceptor
    abort, ping failure, an exception inside ST's prompt build) never gets
@@ -68,7 +69,7 @@ async function buildCurrentContext() {
            silently (C5). Abort instead of sending the wrong prompt. */
         console.error('[Storyline] Failed to build the story prompt:', error);
         if (!dryRun) {
-            window.toastr?.error?.(`Story prompt could not be built — generation stopped. ${error?.message ?? error}`, 'Storyline', { timeOut: 10000 });
+            window.toastr?.error?.(tr('Story prompt could not be built — generation stopped. {message}', { message: error?.message ?? error }), 'Storyline', { timeOut: 10000 });
             try { stopGeneration(); } catch { /* best effort */ }
         }
         return null;

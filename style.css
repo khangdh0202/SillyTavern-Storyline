@@ -3366,3 +3366,380 @@ body.storyline-active #rm_button_selected_ch {
     margin: 0;
     padding-block: 2px;
 }
+
+/* ===========================================================================
+ * v0.3.0 — save in place, row reordering, sessions, Hub tabs.
+ * ========================================================================= */
+
+/* Editor: Save button in the header. Dim while there is nothing to save. */
+.storyline_editor .storyline_act_save_now {
+    flex: 0 0 auto;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+.storyline_editor .storyline_act_save_now.storyline_save_idle {
+    opacity: 0.6;
+}
+
+.storyline_editor .storyline_act_save_now.storyline_save_done {
+    opacity: 1;
+    border-color: var(--stl-success, #4ade80);
+    color: var(--stl-success, #4ade80);
+}
+
+/* Reorder / duplicate buttons share the remove button's footprint. */
+.storyline_theme .storyline_row_header .storyline_row_move,
+.storyline_theme .storyline_row_header .storyline_row_duplicate {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+/* Lorebook on/off */
+.storyline_theme .storyline_lorebook_enabled {
+    min-width: 46px;
+    text-align: center;
+}
+
+.storyline_theme .storyline_lorebook_enabled.storyline_cast_toggle_on {
+    border-color: color-mix(in srgb, var(--stl-accent) 65%, transparent);
+    background: var(--stl-accent-soft);
+    color: var(--SmartThemeBodyColor);
+}
+
+.storyline_lorebook_row_off .storyline_lorebook_body,
+.storyline_lorebook_row_off .storyline_lorebook_row_name,
+.storyline_lorebook_row_off .storyline_character_icon {
+    opacity: 0.5;
+}
+
+/* Library: session line + the "new session" button next to Continue. */
+.storyline_mgr_sessions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-size: 0.82em;
+    font-weight: 600;
+    color: var(--stl-accent);
+}
+
+.storyline_list_actions .storyline_mgr_new_session {
+    margin: 0;
+}
+
+/* Sessions popup */
+.storyline_sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+
+.storyline_sessions_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.storyline_session_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--stl-border-soft);
+    background: var(--stl-surface);
+}
+
+.storyline_session_row_current {
+    border-color: var(--stl-accent-glow);
+}
+
+.storyline_session_info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.storyline_session_title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.storyline_session_info .storyline_list_meta {
+    font-size: 0.82em;
+    color: var(--stl-text-dim);
+}
+
+.storyline_session_preview {
+    margin-top: 4px;
+    font-size: 0.86em;
+    line-height: 1.35;
+    color: var(--stl-text-dim);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.storyline_session_actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.storyline_session_actions .menu_button {
+    margin: 0;
+}
+
+.storyline_session_actions .storyline_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+}
+
+/* Delete-storyline dialog */
+.storyline_delete_dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+
+.storyline_delete_dialog h3,
+.storyline_delete_dialog p {
+    margin: 0;
+}
+
+.storyline_delete_dialog .storyline_delete_purge {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--stl-border-soft);
+    background: var(--stl-surface);
+    cursor: pointer;
+}
+
+.storyline_delete_dialog .storyline_delete_purge input {
+    flex: 0 0 auto;
+    margin: 3px 0 0;
+}
+
+/* Hub tabs: one row, labels beside the icons. */
+.storyline_hub .storyline_hub_tabs {
+    justify-content: stretch;
+    gap: 0;
+}
+
+.storyline_hub .storyline_hub_tabs .storyline_tab {
+    flex: 1 1 0;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 8px 9px;
+    white-space: nowrap;
+}
+
+.storyline_hub .storyline_hub_tabs .storyline_tab:focus-visible {
+    outline: 2px solid var(--stl-accent);
+    outline-offset: -2px;
+}
+
+.storyline_tab_count {
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--stl-surface-2);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+.storyline_tab_count:empty {
+    display: none;
+}
+
+.storyline_hub .storyline_tab_panel {
+    gap: 10px;
+}
+
+/* Hub function rows: one line each; the description opens on the info icon. */
+.storyline_theme .storyline_function_toggle_row {
+    padding: 7px 10px;
+}
+
+.storyline_function_toggle_label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.storyline_function_toggle_name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.storyline_theme .storyline_function_toggle_info {
+    flex: 0 0 auto;
+    padding: 2px 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--stl-text-dim);
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_function_toggle_info:hover,
+.storyline_theme .storyline_function_toggle_info[aria-expanded='true'] {
+    color: var(--stl-accent);
+}
+
+.storyline_theme .storyline_function_toggle_info:focus-visible {
+    outline: 2px solid var(--stl-accent);
+}
+
+.storyline_theme .storyline_function_toggle_mode {
+    margin-top: 3px;
+}
+
+.storyline_theme .storyline_function_toggle {
+    flex: 0 0 auto;
+    min-width: 92px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* Action buttons fill their grid cell (ST sizes .menu_button to its text). */
+.storyline_hub_actions .storyline_hub_action {
+    width: auto;
+    white-space: nowrap;
+}
+
+/* Hub: Detach sits alone on the Advanced tab. */
+.storyline_hub_danger {
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.storyline_hub .storyline_hub_footer {
+    justify-content: flex-start;
+}
+
+.storyline_hub .storyline_hub_footer .storyline_button {
+    white-space: nowrap;
+}
+
+.storyline_hub_detach_slot {
+    display: flex;
+}
+
+.storyline_theme .storyline_hub_detach {
+    margin: 0;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-color: rgba(248, 113, 113, 0.5);
+    background: rgba(248, 113, 113, 0.08);
+    color: var(--stl-danger, #f87171);
+}
+
+.storyline_theme .storyline_hub_detach:hover {
+    background: rgba(248, 113, 113, 0.16);
+    color: var(--stl-danger, #f87171);
+}
+
+@media (max-width: 600px) {
+    /* Header Save: icon only, the title keeps the room. */
+    .storyline_editor .storyline_act_save_now {
+        padding: 6px 9px;
+    }
+
+    .storyline_editor .storyline_act_save_now span {
+        display: none;
+    }
+
+    /* Opening row: title on its own line, the four buttons below it. */
+    .storyline_theme .storyline_scenario_row .storyline_row_header {
+        flex-wrap: wrap;
+    }
+
+    .storyline_theme .storyline_scenario_row .storyline_scenario_row_title {
+        flex: 1 1 calc(100% - 40px);
+    }
+
+    .storyline_theme .storyline_scenario_row .storyline_row_move_up {
+        margin-left: auto;
+    }
+
+    /* Cast row: the six controls stay on one line under the name. */
+    .storyline_cast_main {
+        column-gap: 4px;
+    }
+
+    .storyline_cast_main .menu_button {
+        padding: 3px 5px;
+    }
+
+    .storyline_cast_main .storyline_row_move {
+        padding: 3px 4px;
+    }
+
+    /* Hub actions: natural widths on one line, wrapping only if a
+       translation is too long. */
+    .storyline_hub_actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .storyline_hub_actions .storyline_hub_action {
+        flex: 1 1 auto;
+        gap: 4px;
+        padding: 8px 6px;
+        font-size: 0.92em;
+    }
+
+    /* Hub override rows: the "Follows storyline" state drops under the text
+       instead of squeezing it into a one-word column. */
+    .storyline_hub .storyline_row_button {
+        flex-wrap: wrap;
+    }
+
+    .storyline_hub .storyline_row_button_text {
+        flex: 1 1 calc(100% - 70px);
+    }
+
+    .storyline_hub .storyline_row_button_meta {
+        order: 5;
+        flex: 1 1 100%;
+        padding-left: 29px;
+        text-align: left;
+    }
+
+    .storyline_session_row {
+        flex-wrap: wrap;
+    }
+
+    .storyline_session_actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .storyline_theme .storyline_function_toggle {
+        min-width: 0;
+        padding: 4px 8px;
+    }
+}
