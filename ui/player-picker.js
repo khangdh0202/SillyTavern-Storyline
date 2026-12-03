@@ -24,7 +24,7 @@ export async function pickPlayerCard({ defaultAvatar = '', sub = '' } = {}) {
     const heroMain = makeEl('div', 'storyline_popup_hero_main');
     heroMain.append(makeEl('div', 'storyline_popup_hero_title', tr('Who do you play as?')));
     heroMain.append(makeEl('div', 'storyline_popup_hero_sub', sub
-        || tr('Pick the card that represents the player ({{user}}) \u2014 or keep your current persona. This choice is saved for this chat only.')));
+        || tr('Pick the card that represents you (the player) \u2014 or keep your current persona. This choice is saved for this chat only.')));
     hero.append(heroIcon, heroMain);
     content.append(hero);
 

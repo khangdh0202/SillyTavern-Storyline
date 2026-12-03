@@ -5,7 +5,13 @@
             <img id="storyline_hub_banner_img" class="storyline_hub_banner_img storyline_hidden" alt="" />
         </div>
         <div class="storyline_hub_hero_main">
-            <div class="storyline_hub_title" id="storyline_hub_title">Storyline</div>
+            <div class="storyline_hub_title_row">
+                <div class="storyline_hub_title" id="storyline_hub_title">Storyline</div>
+                <button type="button" class="storyline_hub_health_btn" id="storyline_hub_health_btn" title="Session health">
+                    <span class="storyline_health_dot storyline_health_idle" id="storyline_hub_health_dot"></span>
+                    <span class="storyline_hub_health_label" id="storyline_hub_health_label">Ready</span>
+                </button>
+            </div>
             <div class="storyline_hub_sub" id="storyline_hub_sub"></div>
             <div class="storyline_hub_chips" id="storyline_hub_chips"></div>
         </div>
@@ -21,6 +27,14 @@
 
     <!-- ================= SESSION: what a player changes while playing ================= -->
     <div class="storyline_tab_panel storyline_tab_panel_active" data-panel="session" role="tabpanel">
+        <div class="storyline_card storyline_settings_section storyline_health_card storyline_hidden" id="storyline_hub_health_card">
+            <div class="storyline_hub_card_head">
+                <div class="storyline_settings_label"><i class="fa-solid fa-heart-pulse fa-fw"></i> Session health</div>
+                <span class="storyline_hub_count" id="storyline_hub_health_summary"></span>
+            </div>
+            <div id="storyline_hub_health_list" class="storyline_health_list"></div>
+        </div>
+
         <div class="storyline_card storyline_settings_section">
             <div class="storyline_hub_card_head">
                 <div class="storyline_settings_label"><i class="fa-solid fa-gauge-high fa-fw"></i> Prompt budget</div>
@@ -40,12 +54,13 @@
         </div>
 
         <div class="storyline_card storyline_settings_section" id="storyline_hub_functions_card">
-            <div class="storyline_settings_label"><i class="fa-solid fa-wand-magic-sparkles fa-fw"></i> Story Functions <span class="storyline_alpha_chip">ALPHA</span></div>
+            <div class="storyline_settings_label"><i class="fa-solid fa-puzzle-piece fa-fw"></i> Add-ons</div>
             <div id="storyline_functions_toggles" class="storyline_function_toggles"></div>
             <div class="storyline_settings_hint storyline_function_warning storyline_hidden" id="storyline_functions_warning">
                 <i class="fa-solid fa-triangle-exclamation fa-fw"></i>
-                <span>The current model or API does not support function calling — tool functions cannot run right now (context-only ones still work).</span>
+                <span>The current model or API does not support function calling — tool add-ons are paused right now (context-only ones still work).</span>
             </div>
+            <div class="storyline_alpha_footnote"><i class="fa-solid fa-vial fa-fw"></i><span>Add-ons are in alpha and may change as companion integrations evolve.</span></div>
         </div>
     </div>
 

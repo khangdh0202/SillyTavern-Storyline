@@ -155,7 +155,7 @@
 
             <div class="storyline_card">
                 <div class="storyline_card_title"><i class="fa-solid fa-earth-americas fa-fw"></i> World &amp; Plot <span class="storyline_audience storyline_audience_ai"><i class="fa-solid fa-robot fa-fw"></i>Sent to AI</span></div>
-                <div class="storyline_field_hint">The core of the storyline: setting, factions, secrets, where &#123;&#123;user&#125;&#125; stands when the story begins. The AI reads this every turn.</div>
+                <div class="storyline_field_hint">The core of the storyline: setting, factions, secrets, where you (the player) stand when the story begins. The AI reads this every turn.</div>
                 <textarea id="storyline_editor_plot_ai" class="storyline_control storyline_textarea" rows="8" placeholder="Saltmere is a fog-bound port run by the Lamplighters' Guild. Nine lighthouses hold back the Tidewalkers, the drowned who rise with the tide.&#10;&#10;Three nights ago the Ninth Lamp went dark and its keeper vanished. &#123;&#123;user&#125;&#125; was the last to see him alive, and the Guild wants answers.&#10;&#10;Secret: Guildmaster Orsa put the lamp out herself, to bargain with what lives under the harbor."></textarea>
                 <div class="storyline_field_meta"><span class="storyline_macro_chip">&#123;&#123;user&#125;&#125;</span><span class="storyline_field_tokens" data-token-live="storyline_editor_plot_ai"></span></div>
             </div>
@@ -195,7 +195,7 @@
         <div class="storyline_tab_panel" data-panel="cast" role="tabpanel">
             <div class="storyline_card">
                 <div class="storyline_card_title"><i class="fa-solid fa-user-astronaut fa-fw"></i> Player</div>
-                <div class="storyline_field_hint">Default card for &#123;&#123;user&#125;&#125; in new sessions — the player can confirm or change it on the Start screen. Its description becomes the player's character sheet; it never speaks.</div>
+                <div class="storyline_field_hint">Default card for you (the player) in new sessions — you can confirm or change it on the Start screen. Its description becomes your character sheet; it never speaks.</div>
                 <div class="storyline_player_default">
                     <div class="storyline_player_avatar" id="storyline_editor_user_card_avatar"><i class="fa-solid fa-user-astronaut fa-fw"></i></div>
                     <select id="storyline_editor_user_card" class="storyline_control"></select>
@@ -207,7 +207,7 @@
                     <i class="fa-solid fa-user-group fa-fw"></i> Characters
                     <span class="storyline_hub_count" id="storyline_editor_cast_count"></span>
                 </div>
-                <div class="storyline_field_hint">Existing character cards that live in this world. They never take turns: a character enters the prompt only when its name (or an alias) appears in recent messages, trimmed to the budget. <b>Always</b> = always in the prompt; <b>Full</b> = the whole card, untrimmed. Order is priority: when the prompt runs short, characters higher in the list are kept first.</div>
+                <div class="storyline_field_hint">Existing character cards that live in this world. They never take turns: a character enters the prompt only when its name (or an alias) appears in recent messages, trimmed to the budget. <b>Always in prompt</b> = never skipped; <b>Send whole card</b> = untrimmed, including embedded lorebook. Order is priority: when the prompt runs short, characters higher in the list are kept first.</div>
                 <div class="storyline_cast_toolbar">
                     <div class="menu_button interactable storyline_act_add_character storyline_button storyline_button_primary"><i class="fa-solid fa-user-plus fa-fw"></i><span>Add characters</span></div>
                     <input type="search" id="storyline_cast_filter" class="storyline_control storyline_cast_filter" placeholder="Filter cast…" autocomplete="off" spellcheck="false" />
@@ -268,22 +268,22 @@
             </details>
 
             <details class="storyline_card storyline_details" id="storyline_details_functions">
-                <summary class="storyline_card_title"><i class="fa-solid fa-wand-magic-sparkles fa-fw"></i> Story Functions <span class="storyline_alpha_chip">ALPHA</span><span class="storyline_hub_count" id="storyline_functions_count"></span><i class="fa-solid fa-chevron-down fa-fw storyline_details_chevron"></i></summary>
-                <div class="storyline_field_hint">Tools and context the story AI can use: NPC name generator, world state, dice, memories. Most need a companion extension.</div>
+                <summary class="storyline_card_title"><i class="fa-solid fa-puzzle-piece fa-fw"></i> Add-ons<span class="storyline_hub_count" id="storyline_functions_count"></span><i class="fa-solid fa-chevron-down fa-fw storyline_details_chevron"></i></summary>
+                <div class="storyline_field_hint">Tools and companion integrations the story AI can use: NPC name generator, world state, dice, memories. Most need a companion extension.</div>
                 <input type="hidden" id="storyline_editor_functions_json" />
                 <div class="storyline_row_button interactable" id="storyline_open_functions">
-                    <div class="storyline_row_button_icon"><i class="fa-solid fa-wand-magic-sparkles fa-fw"></i></div>
+                    <div class="storyline_row_button_icon"><i class="fa-solid fa-puzzle-piece fa-fw"></i></div>
                     <div class="storyline_row_button_text" id="storyline_functions_row_label">None added</div>
                     <i class="fa-solid fa-chevron-right fa-fw"></i>
                 </div>
                 <label class="storyline_field">
-                    <span class="storyline_field_label">Game mechanics <span class="storyline_audience storyline_audience_ai"><i class="fa-solid fa-robot fa-fw"></i>Sent while functions are on</span></span>
-                    <span class="storyline_field_hint">Rules the AI applies when functions are active: combat formulas, economies, win conditions.</span>
+                    <span class="storyline_field_label">Game mechanics <span class="storyline_audience storyline_audience_ai"><i class="fa-solid fa-robot fa-fw"></i>Sent while add-ons are on</span></span>
+                    <span class="storyline_field_hint">Rules the AI applies when add-ons are active: combat formulas, economies, win conditions.</span>
                     <textarea id="storyline_editor_functions_prompt" class="storyline_control storyline_textarea" rows="4" maxlength="8000" placeholder="Example: Risky actions roll a d20 and succeed on 11+. Lamp oil is the currency: one flask buys a night's lodging."></textarea>
                 </label>
-                <label class="storyline_field">
-                    <span class="storyline_field_label">Functions reminder</span>
-                    <span class="storyline_field_hint">Short reminder near the end of the prompt while functions are active. Empty = built-in.</span>
+                <label class="storyline_field" id="storyline_editor_functions_reminder_field">
+                    <span class="storyline_field_label">Add-ons reminder</span>
+                    <span class="storyline_field_hint">Short reminder near the end of the prompt while add-ons are active. Empty = built-in.</span>
                     <textarea id="storyline_editor_functions_reminder" class="storyline_control storyline_textarea" rows="3" maxlength="1000" placeholder="Empty = built-in reminder."></textarea>
                 </label>
             </details>
@@ -323,7 +323,7 @@
                     <div class="storyline_token_row" data-token-for="storyline_editor_ai_reminder"><span>Key Facts</span><b>0</b></div>
                     <div class="storyline_token_row" data-token-for="storyline_editor_ai_output_reminder"><span>Output Reminder</span><b>0</b></div>
                     <div class="storyline_token_row" data-token-for="storyline_editor_functions_prompt"><span>Game mechanics</span><b>0</b></div>
-                    <div class="storyline_token_row" data-token-for="storyline_editor_functions_reminder"><span>Functions reminder</span><b>0</b></div>
+                    <div class="storyline_token_row" data-token-for="storyline_editor_functions_reminder"><span>Add-ons reminder</span><b>0</b></div>
                     <div class="storyline_token_row storyline_token_total"><span>Fixed prompt total</span><b id="storyline_token_total">0</b></div>
                 </div>
                 <div class="storyline_token_note">Used once, not in the running prompt</div>
@@ -331,8 +331,8 @@
                 <div class="storyline_field_hint storyline_token_hint">Rough estimate (~4 characters per token in English, fewer in other languages). Characters, lorebooks and extension blocks are added per turn on top of this. Keeping the fixed total under ~2k tokens leaves the most room for the story itself.</div>
             </div>
             <div class="storyline_card">
-                <div class="storyline_card_title"><i class="fa-solid fa-plug fa-fw"></i> Functions &amp; Integrations</div>
-                <div class="storyline_field_hint">What sessions will actually run on THIS SillyTavern. A function whose companion extension is not ready is left out of the prompt — the story still works without it.</div>
+                <div class="storyline_card_title"><i class="fa-solid fa-plug fa-fw"></i> Add-ons &amp; Integrations</div>
+                <div class="storyline_field_hint">What sessions will actually run on THIS SillyTavern. An add-on whose companion extension is not ready is left out of the prompt — the story still works without it.</div>
                 <div class="storyline_detail_rows" id="storyline_publish_functions">
                     <div class="storyline_token_row"><span>(none added)</span><b>—</b></div>
                 </div>
@@ -382,31 +382,31 @@
     <div class="storyline_subview" id="storyline_functions_subview">
         <div class="storyline_subview_header">
             <div class="storyline_subview_back interactable" id="storyline_functions_back" title="Back to editor"><i class="fa-solid fa-arrow-left fa-fw"></i></div>
-            <div class="storyline_subview_title">Story Functions</div>
+            <div class="storyline_subview_title">Add-ons</div>
         </div>
-        <div class="storyline_subview_banner storyline_subview_banner_warning">
-            <i class="fa-solid fa-vial fa-fw"></i>
-            <span>Functions are in alpha and subject to breaking changes: behavior, settings and stored data may change as the feature evolves.</span>
-        </div>
-        <div class="storyline_state_chip" id="storyline_functions_state"><i class="fa-solid fa-shield-halved fa-fw"></i><span>No functions added</span></div>
+        <div class="storyline_state_chip" id="storyline_functions_state"><i class="fa-solid fa-shield-halved fa-fw"></i><span>No add-ons added</span></div>
         <div class="storyline_accordion" id="storyline_functions_how">
             <div class="storyline_accordion_head interactable">
                 <i class="fa-solid fa-cube fa-fw"></i><span>How it works</span><i class="fa-solid fa-chevron-down fa-fw"></i>
             </div>
             <div class="storyline_accordion_body">
                 <ol>
-                    <li>Functions are real tools the story AI can call while writing. Only functions you add here exist in this storyline's chats.</li>
-                    <li>Pick a mode to <b>add</b> a function: <b>Off by default</b> / <b>On by default</b> set how new chats start (players can switch it in the Story Hub). <b>Always on</b> locks it on. <b>Remove</b> takes it out of this storyline.</li>
-                    <li>Functions need a model that supports function calling. When a tool is unavailable, its guidance still appears but the AI is told not to fake tool results.</li>
-                    <li><b>Custom instruction</b> replaces the platform's default guidance for that function. Keep it about WHEN the function should be used. Real game mechanics (combat formulas, economies, win conditions) belong in <b>Game mechanics</b> on the Extras tab, which the AI sees whenever functions are active.</li>
+                    <li>Add-ons give the story AI extra capabilities (naming NPCs, tracking stats, rolling dice, remembering past scenes). Only add-ons you add here exist in this storyline's chats.</li>
+                    <li>Pick a mode to <b>add</b> an add-on: <b>Off by default</b> / <b>On by default</b> set how new chats start (players can switch it in the Story Hub). <b>Always on</b> locks it on. <b>Remove</b> takes it out of this storyline.</li>
+                    <li>Tool-based add-ons need a model that supports function calling. When a tool is unavailable, its guidance still appears but the AI is told not to fake tool results.</li>
+                    <li><b>Custom instruction</b> (in Advanced mode, under ⋯) replaces the default guidance for that add-on. Real game mechanics (combat formulas, economies, win conditions) belong in <b>Game mechanics</b> on the Extras tab.</li>
                 </ol>
             </div>
         </div>
         <div class="storyline_tip_row">
             <i class="fa-solid fa-lightbulb fa-fw"></i>
-            <span>Use Always on only when the story depends on the function. Otherwise prefer On by default so players keep the choice.</span>
+            <span>Use Always on only when the story depends on the add-on. Otherwise prefer On by default so players keep the choice.</span>
         </div>
         <div id="storyline_functions_catalog" class="storyline_function_catalog"></div>
+        <div class="storyline_subview_banner storyline_subview_banner_warning storyline_alpha_bottom">
+            <i class="fa-solid fa-vial fa-fw"></i>
+            <span>Add-ons are in alpha and subject to breaking changes: behavior, settings and stored data may change as the feature evolves.</span>
+        </div>
         <div class="storyline_subview_footer">
             <div class="menu_button interactable storyline_act_functions_done storyline_apply_button">Done</div>
         </div>

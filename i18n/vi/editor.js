@@ -188,4 +188,18 @@ export default {
     'On': 'Bật',
     'Off': 'Tắt',
     'Switch this lorebook on or off without unlinking it': 'Bật hoặc tắt lorebook này mà không cần gỡ liên kết',
+
+    /* Suite alignment: Add-ons, S6/S7 */
+    'Add-on instruction': 'Hướng dẫn tiện ích',
+    'No add-ons added': 'Chưa thêm tiện ích nào',
+    '1 add-on added': 'Đã thêm 1 tiện ích',
+    '{n} add-ons added': 'Đã thêm {n} tiện ích',
+    'Customize instruction (Advanced)': 'Tuỳ chỉnh hướng dẫn (Nâng cao)',
+    'Remove this add-on from the storyline': 'Gỡ tiện ích này khỏi storyline',
+    'Pick a mode to add this add-on to the storyline.': 'Chọn một chế độ để thêm tiện ích này vào storyline.',
+    'Manage add-ons': 'Quản lý tiện ích',
+    'The first narration of the session: set the scene, place you (the player) in it, and end at a moment where you can act.': 'Đoạn kể đầu tiên của phiên: dựng bối cảnh, đặt bạn (người chơi) vào đó và dừng ở khoảnh khắc bạn có thể hành động.',
+    'Always in prompt': 'Luôn trong prompt',
+    'Send whole card': 'Gửi cả thẻ',
+    '{name}: {status} Players without it can still play — the add-on is simply left out.': '{name}: {status} Người chơi không có vẫn chơi được — tiện ích này chỉ đơn giản là bị bỏ qua.',
 };

@@ -11,7 +11,7 @@ import { invalidateLorebookCache } from './storyline/lorebooks.js';
 import { initChatSettingsButton, refreshChatSettingsButton } from './ui/chat-settings.js';
 import { hasFakeToolTranscript } from './storyline/context.js';
 import { tr } from './storyline/i18n.js';
-import { addWandMenuEntry, addTopBarEntry } from './ui/manager.js';
+import { addWandMenuEntry, addTopBarEntry, addExtensionsDrawer } from './ui/manager.js';
 
 jQuery(() => {
     try {
@@ -19,6 +19,7 @@ jQuery(() => {
         initChatSettingsButton();
         addWandMenuEntry();
         addTopBarEntry();
+        addExtensionsDrawer();
         registerSlashCommands();
         registerStorylineTools();
 
@@ -37,6 +38,14 @@ jQuery(() => {
         eventSource.on(event_types.APP_READY, () => { void seedCastStatesForActiveChat(); });
         eventSource.on(event_types.CHAT_CHANGED, refreshChatSettingsButton);
         eventSource.on(event_types.APP_READY, refreshChatSettingsButton);
+        for (const apiEvent of [
+            event_types.ONLINE_STATUS_CHANGED,
+            event_types.MAIN_API_CHANGED,
+            event_types.CONNECTION_PROFILE_LOADED,
+            event_types.SETTINGS_UPDATED,
+        ]) {
+            if (apiEvent) eventSource.on(apiEvent, refreshChatSettingsButton);
+        }
         /* An extension installed from the Install button (or ST's own menu)
            loads without a reload: re-probe the companion integrations. */
         eventSource.on(event_types.EXTENSION_SETTINGS_LOADED, refreshChatSettingsButton);

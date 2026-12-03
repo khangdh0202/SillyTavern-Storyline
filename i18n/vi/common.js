@@ -81,4 +81,20 @@ export default {
     'Usage: /storyline lang en|vi': 'Cách dùng: /storyline lang en|vi',
     'Interface language': 'Ngôn ngữ giao diện',
     'Language changed — reopening Storyline windows.': 'Đã đổi ngôn ngữ — đang mở lại các cửa sổ Storyline.',
+
+    /* Add-on status badges (ui/integration-notice.js) */
+    '✓ Built-in': '✓ Có sẵn',
+    '✓ {name} installed': '✓ Đã cài {name}',
+    '⚠ {name} · Update': '⚠ {name} · Cập nhật',
+    '✗ not installed · Get it': '✗ chưa cài · Cài ngay',
+    '✗ disabled · Enable': '✗ đang tắt · Bật',
+    '✗ switched off': '✗ đang tắt riêng',
+
+    /* Simple / Advanced UI mode */
+    'Simple': 'Đơn giản',
+    'Advanced': 'Nâng cao',
+    'Simple mode · show Advanced': 'Chế độ đơn giản · hiện Nâng cao',
+    'Advanced mode · switch to Simple': 'Chế độ nâng cao · về Đơn giản',
+    'Switch to Simple mode (hides expert controls without disabling features)': 'Chuyển sang chế độ Đơn giản (ẩn tuỳ chỉnh chuyên sâu, không tắt tính năng)',
+    'Show Advanced controls across Story Library, Editor, and Story Hub': 'Hiện các tuỳ chỉnh Nâng cao trong Thư viện, Trình sửa và Story Hub',
 };

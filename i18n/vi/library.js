@@ -188,4 +188,19 @@ export default {
     'Left unticked, the sessions stay in SillyTavern as chats of the hidden card "{name}". Ticking it also closes the chat that is open right now.': 'Nếu không tick, các phiên chơi vẫn nằm trong SillyTavern dưới dạng chat của thẻ ẩn "{name}". Nếu tick, chat đang mở cũng sẽ bị đóng lại.',
     'Left unticked, the hidden card "{name}" stays in your character list. Ticking it also closes the chat that is open right now.': 'Nếu không tick, thẻ ẩn "{name}" vẫn nằm trong danh sách nhân vật. Nếu tick, chat đang mở cũng sẽ bị đóng lại.',
     'The story card could not be deleted — the storyline was kept.': 'Không xoá được thẻ của truyện — Storyline vẫn được giữ lại.',
+
+    /* Suite alignment: launcher drawer, top-bar tooltip, Add-ons terminology */
+    '1 add-on': '1 tiện ích',
+    '{n} add-ons': '{n} tiện ích',
+    '1 story': '1 truyện',
+    '{n} stories': '{n} truyện',
+    'Story Library ({count})': 'Thư viện truyện ({count})',
+    'Story Library ({count}) — Playing: {title}': 'Thư viện truyện ({count}) — Đang chơi: {title}',
+    'Interactive storytelling with persistent worlds, cast, openings, and companion add-ons.': 'Kể chuyện tương tác với thế giới bền vững, dàn nhân vật, mở đầu và tiện ích đi kèm.',
+    '{count} · Playing: {title}': '{count} · Đang chơi: {title}',
+    '{count} · Normal chat': '{count} · Chat thường',
+    'Advanced UI mode — click to switch to Simple': 'Giao diện Nâng cao — bấm để chuyển về Đơn giản',
+    'Simple UI mode — click to show Advanced controls': 'Giao diện Đơn giản — bấm để hiện tuỳ chỉnh Nâng cao',
+    'Open Story Library': 'Mở Thư viện truyện',
+    'Story Hub': 'Story Hub',
 };

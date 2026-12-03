@@ -1,5 +1,6 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { generateRaw } from '../../../../../script.js';
+import { getContext } from '../../../../../scripts/st-context.js';
 import { ToolManager } from '../../../../../scripts/tool-calling.js';
 import { BUILT_IN_FUNCTIONS, FUNCTION_MODES } from './constants.js';
 import { tr } from './i18n.js';
@@ -54,6 +55,21 @@ export function getEffectiveInstruction(activeFunction) {
 
 export function isFunctionCallingAvailable() {
     return ToolManager.isToolCallingSupported();
+}
+
+export function isApiOffline() {
+    return getContext()?.onlineStatus === 'no_connection';
+}
+
+/* True when an enabled add-on cannot run right now: either its companion
+   extension is not ready, no API is connected, or it is a tool add-on
+   and the active model does not support function calling. */
+export function isFunctionPaused(def) {
+    if (!def) return false;
+    if (!isIntegrationReady(def.id)) return true;
+    if (isApiOffline()) return true;
+    if (!def.contextOnly && !isFunctionCallingAvailable()) return true;
+    return false;
 }
 
 const LANGUAGE_LABELS = {

@@ -9,8 +9,9 @@
 import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../../../scripts/popup.js';
 import { getContext } from '../../../../../scripts/st-context.js';
 import { getThumbnailUrl } from '../../../../../script.js';
-import { HOST_CARD_PREFIX } from '../storyline/constants.js';
-import { makeEl, buildChip, safeBannerDataUrl } from './util.js';
+import { HOST_CARD_PREFIX, BUILT_IN_FUNCTIONS, FUNCTION_MODES } from '../storyline/constants.js';
+import { isApiOffline, isFunctionCallingAvailable } from '../storyline/functions.js';
+import { makeEl, buildChip, makeButton, safeBannerDataUrl, openApiConnectionsPanel, openAiResponseConfigPanel } from './util.js';
 import { tr } from '../storyline/i18n.js';
 
 function makeAvatar(avatar, icon) {
@@ -84,11 +85,51 @@ export async function pickSessionStart(storyline) {
     hero.append(banner, heroMain);
     content.append(hero);
 
-    /* Starting works offline, but the opening is all you'd get: say so up front. */
-    if (getContext()?.onlineStatus === 'no_connection') {
+    let popup = null;
+
+    /* Starting works offline, but the opening is all you'd get: say so up front,
+       with a 1-click fix. If connected, warn when tool add-ons will be paused. */
+    if (isApiOffline()) {
         const offline = makeEl('div', 'storyline_settings_hint storyline_function_warning');
-        offline.append(makeEl('i', 'fa-solid fa-triangle-exclamation fa-fw'), makeEl('span', '', tr('Not connected to an API — you can start, but the storyteller cannot reply until you connect one in API Connections (the plug icon in the top bar).')));
+        const openBtn = makeButton({
+            icon: 'fa-solid fa-plug',
+            label: tr('Open API Connections'),
+            className: 'menu_button interactable storyline_button',
+        });
+        openBtn.addEventListener('click', () => {
+            popup?.complete(POPUP_RESULT.CANCELLED);
+            openApiConnectionsPanel();
+        });
+        offline.append(
+            makeEl('i', 'fa-solid fa-triangle-exclamation fa-fw'),
+            makeEl('span', '', tr('Not connected to an API — you can start, but the storyteller cannot reply until you connect one.')),
+            openBtn,
+        );
         content.append(offline);
+    } else {
+        const entries = storyline.functions?.entries ?? {};
+        const hasDefaultToolAddon = BUILT_IN_FUNCTIONS.some((def) => {
+            const entry = entries[def.id];
+            return entry && !def.contextOnly && entry.mode !== FUNCTION_MODES.DEFAULT_OFF;
+        });
+        if (hasDefaultToolAddon && !isFunctionCallingAvailable()) {
+            const fcWarn = makeEl('div', 'storyline_settings_hint storyline_function_warning');
+            const configBtn = makeButton({
+                icon: 'fa-solid fa-sliders',
+                label: tr('Open AI Response Config'),
+                className: 'menu_button interactable storyline_button',
+            });
+            configBtn.addEventListener('click', () => {
+                popup?.complete(POPUP_RESULT.CANCELLED);
+                openAiResponseConfigPanel();
+            });
+            fcWarn.append(
+                makeEl('i', 'fa-solid fa-triangle-exclamation fa-fw'),
+                makeEl('span', '', tr('Model does not support function calling — tool add-ons will be paused until enabled in AI Response Configuration.')),
+                configBtn,
+            );
+            content.append(fcWarn);
+        }
     }
 
     /* You play as */
@@ -104,39 +145,57 @@ export async function pickSessionStart(storyline) {
     playerHead.append(search);
     playerSection.append(playerHead);
 
-    const playerList = makeEl('div', 'storyline_start_options storyline_start_players');
-    const defaultChip = () => buildChip({ icon: 'fa-solid fa-star', label: tr('story default'), tone: 'accent' });
-    const persona = makeOption({
-        group: 'storyline_start_player',
-        value: '',
-        checked: !defaultAvatar,
-        title: tr('Persona — {name}', { name: personaName }),
-        meta: tr('Your active persona is the player.'),
-        avatar: '',
-        icon: 'fa-user-astronaut',
-        chips: defaultAvatar ? [] : [defaultChip()],
-    });
-    persona.row.dataset.search = `persona ${personaName}`.toLowerCase();
-    playerList.append(persona.row);
-
     const seen = new Set();
     const cards = (context.characters ?? []).filter((card) => {
         if (!card?.avatar || seen.has(card.avatar) || String(card.avatar).startsWith(HOST_CARD_PREFIX)) return false;
         seen.add(card.avatar);
         return true;
     });
+    if (cards.length) {
+        playerSection.append(makeEl('div', 'storyline_field_hint storyline_start_player_hint', tr('Persona = your ST profile · Card = character from your library')));
+    }
+
+    const normalizedPersona = personaName.trim().toLowerCase();
+    const hasNameCollision = cards.some((card) => String(card.name ?? '').trim().toLowerCase() === normalizedPersona);
+
+    const playerList = makeEl('div', 'storyline_start_options storyline_start_players');
+    const defaultChip = () => buildChip({ icon: 'fa-solid fa-star', label: tr('story default'), tone: 'accent' });
+    const personaChips = [];
+    if (hasNameCollision) personaChips.push(buildChip({ icon: 'fa-solid fa-id-badge', label: tr('ST profile'), tone: 'muted' }));
+    if (!defaultAvatar) personaChips.push(defaultChip());
+    const persona = makeOption({
+        group: 'storyline_start_player',
+        value: '',
+        checked: !defaultAvatar,
+        title: tr('Persona — {name}', { name: personaName }),
+        meta: hasNameCollision
+            ? tr('Your ST profile (not a character card).')
+            : tr('Your active persona is the player.'),
+        avatar: '',
+        icon: 'fa-user-astronaut',
+        chips: personaChips,
+    });
+    persona.row.dataset.search = `persona ${personaName}`.toLowerCase();
+    playerList.append(persona.row);
+
     /* Story default first, then alphabetical — the usual choice is on top. */
     cards.sort((a, b) => (b.avatar === defaultAvatar) - (a.avatar === defaultAvatar) || String(a.name).localeCompare(String(b.name)));
     for (const card of cards) {
         const isDefault = card.avatar === defaultAvatar;
+        const collidesWithPersona = String(card.name ?? '').trim().toLowerCase() === normalizedPersona;
+        const cardChips = [];
+        if (collidesWithPersona) cardChips.push(buildChip({ icon: 'fa-solid fa-address-card', label: tr('Card'), tone: 'gold' }));
+        if (isDefault) cardChips.push(defaultChip());
         const option = makeOption({
             group: 'storyline_start_player',
             value: card.avatar,
             checked: isDefault,
             title: String(card.name ?? card.avatar),
-            meta: Array.isArray(card.tags) ? card.tags.slice(0, 4).join(', ') : '',
+            meta: Array.isArray(card.tags) && card.tags.length
+                ? card.tags.slice(0, 4).join(', ')
+                : (collidesWithPersona ? tr('Character card from your library.') : ''),
             avatar: card.avatar,
-            chips: isDefault ? [defaultChip()] : [],
+            chips: cardChips,
         });
         option.row.dataset.search = `${card.name ?? ''} ${card.avatar}`.toLowerCase();
         playerList.append(option.row);
@@ -181,7 +240,7 @@ export async function pickSessionStart(storyline) {
     openingSection.append(openingList);
     content.append(openingSection);
 
-    const popup = new Popup(content, POPUP_TYPE.TEXT, '', {
+    popup = new Popup(content, POPUP_TYPE.TEXT, '', {
         okButton: tr('Start session'),
         cancelButton: tr('Cancel'),
         wide: true,

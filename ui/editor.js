@@ -32,7 +32,7 @@ import { GENRE_TEMPLATES, appendGenreTemplate } from '../storyline/genres.js';
 import { downloadStorylineJson } from './files.js';
 import { pickCards } from './card-picker.js';
 import { buildChip, makeEl, makeButton, safeBannerDataUrl, upgradeControl } from './util.js';
-import { buildIntegrationNotice } from './integration-notice.js';
+import { buildIntegrationNotice, buildIntegrationBadge } from './integration-notice.js';
 import { getIntegrationStatus, describeIntegrationStatus, INTEGRATION_STATES } from '../storyline/integrations.js';
 import { tr, localizeTree, formatNumber } from '../storyline/i18n.js';
 
@@ -117,7 +117,7 @@ function findExpandedEditorLabel(textarea) {
     const fieldLabel = textarea.closest('.storyline_field')?.querySelector('.storyline_field_label')?.firstChild?.textContent?.trim();
     if (fieldLabel) return fieldLabel;
     if (textarea.closest('.storyline_scenario_row')) return tr('Opening');
-    if (textarea.closest('.storyline_function_row')) return tr('Function instruction');
+    if (textarea.closest('.storyline_function_row')) return tr('Add-on instruction');
     if (cardTitle) {
         const text = Array.from(cardTitle).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(' ').trim();
         if (text) return text;
@@ -310,7 +310,7 @@ function refreshFunctionsLabels(root, state) {
     if (count) count.textContent = names.length ? String(names.length) : '';
     const chip = root.querySelector('#storyline_functions_state');
     chip.classList.toggle('storyline_state_chip_custom', names.length > 0);
-    chip.querySelector('span').textContent = !names.length ? tr('No functions added') : names.length === 1 ? tr('1 function added') : tr('{n} functions added', { n: names.length });
+    chip.querySelector('span').textContent = !names.length ? tr('No add-ons added') : names.length === 1 ? tr('1 add-on added') : tr('{n} add-ons added', { n: names.length });
 }
 
 function refreshFunctionsState(root, state) {
@@ -338,7 +338,7 @@ function openFunctionInfoPopup(functionDef) {
             : tr('This function needs an external extension (installed separately). Without it the function is inactive and the story runs normally.')));
         content.append(requires);
     } else {
-        /* Technical signature for creators who want it — collapsed. */
+        /* Technical signature for creators who want it — collapsed by default. */
         const details = document.createElement('details');
         details.className = 'storyline_function_tech';
         const summary = document.createElement('summary');
@@ -374,7 +374,15 @@ function buildFunctionRow(functionDef, state, root) {
     const icon = makeEl('div', 'storyline_function_icon');
     icon.append(makeEl('i', `fa-solid ${functionDef.contextOnly ? 'fa-layer-group' : 'fa-wand-magic-sparkles'} fa-fw`));
     const name = makeEl('div', 'storyline_function_name', tr(functionDef.name));
+    const badgeSlot = makeEl('span', 'storyline_addon_badge_slot');
+    badgeSlot.dataset.functionId = functionDef.id;
     const status = makeEl('span', 'storyline_builtin_chip');
+    const customizeToggle = makeButton({
+        icon: 'fa-solid fa-ellipsis',
+        title: tr('Customize instruction'),
+        className: 'menu_button menu_button_icon interactable storyline_function_more',
+    });
+    customizeToggle.setAttribute('aria-expanded', 'false');
     const info = makeButton({
         icon: 'fa-solid fa-circle-info',
         title: tr('About {name}', { name: tr(functionDef.name) }),
@@ -383,10 +391,10 @@ function buildFunctionRow(functionDef, state, root) {
     const remove = makeButton({
         icon: 'fa-solid fa-xmark',
         label: tr('Remove'),
-        title: tr('Remove this function from the storyline'),
+        title: tr('Remove this add-on from the storyline'),
         className: 'menu_button interactable storyline_function_remove',
     });
-    header.append(icon, name, status, info, remove);
+    header.append(icon, name, badgeSlot, status, customizeToggle, info, remove);
 
     const description = makeEl('div', 'storyline_function_desc', tr(functionDef.description));
     const integrationSlot = makeEl('div', 'storyline_integration_slot');
@@ -410,13 +418,7 @@ function buildFunctionRow(functionDef, state, root) {
     const modeHint = makeEl('div', 'storyline_function_hint storyline_function_mode_hint');
 
     const editorSection = makeEl('div', 'storyline_function_editor storyline_hidden');
-    const customizeToggle = makeButton({
-        icon: 'fa-solid fa-pen-to-square',
-        label: tr('Customize instruction'),
-        className: 'storyline_function_customize',
-    });
-    customizeToggle.append(makeEl('i', 'fa-solid fa-chevron-down fa-fw'));
-    customizeToggle.setAttribute('aria-expanded', 'false');
+    const editorHeading = makeEl('div', 'storyline_field_label storyline_function_editor_label', tr('Customize instruction'));
 
     const instruction = document.createElement('textarea');
     instruction.classList.add('storyline_control', 'storyline_textarea', 'storyline_function_instruction');
@@ -425,7 +427,7 @@ function buildFunctionRow(functionDef, state, root) {
     instruction.value = state.entries[functionDef.id]?.instruction || functionDef.defaultInstruction;
     const counter = makeEl('div', 'storyline_token_counter storyline_function_counter');
     const counterHint = makeEl('div', 'storyline_function_hint', tr('Follows the built-in guidance until edited. Max {limit} tokens.', { limit: formatNumber(FUNCTION_INSTRUCTION_TOKEN_LIMIT) }));
-    editorSection.append(instruction, counter, counterHint);
+    editorSection.append(editorHeading, instruction, counter, counterHint);
 
     const updateCounter = () => {
         const tokens = estimateTokens(instruction.value);
@@ -443,7 +445,7 @@ function buildFunctionRow(functionDef, state, root) {
             button.classList.toggle('storyline_selected', selected);
             button.setAttribute('aria-checked', selected ? 'true' : 'false');
         }
-        modeHint.textContent = current ? tr(FUNCTION_MODE_HINTS[current.mode]) : tr('Pick a mode to add this function to the storyline.');
+        modeHint.textContent = current ? tr(FUNCTION_MODE_HINTS[current.mode]) : tr('Pick a mode to add this add-on to the storyline.');
         remove.classList.toggle('storyline_hidden', !current);
         customizeToggle.classList.toggle('storyline_hidden', !current);
         if (!current) {
@@ -466,7 +468,7 @@ function buildFunctionRow(functionDef, state, root) {
     }
 
     /* U6: Remove deletes the ENTRY and keeps the catalog row, so the
-       function can be added back without reopening the editor. */
+       add-on can be added back without reopening the editor. */
     remove.addEventListener('click', () => {
         delete state.entries[functionDef.id];
         instruction.value = functionDef.defaultInstruction;
@@ -498,10 +500,16 @@ function buildFunctionRow(functionDef, state, root) {
 
     info.addEventListener('click', () => openFunctionInfoPopup(functionDef));
 
-    row.append(header, description, integrationSlot, modeOptions, modeHint, customizeToggle, editorSection);
+    row.append(header, description, integrationSlot, modeOptions, modeHint, editorSection);
     refreshRowState();
+    renderIntegrationBadgeSlot(root, badgeSlot);
     renderIntegrationSlot(root, integrationSlot);
     return row;
+}
+
+function renderIntegrationBadgeSlot(root, slot) {
+    const badge = buildIntegrationBadge(slot.dataset.functionId, { onChanged: () => refreshIntegrationNotices(root) });
+    slot.replaceChildren(...(badge ? [badge] : []));
 }
 
 function renderIntegrationSlot(root, slot) {
@@ -509,9 +517,10 @@ function renderIntegrationSlot(root, slot) {
     slot.replaceChildren(...(notice ? [notice] : []));
 }
 
-/* After an install dialog: re-probe every function row and the Check tab. */
+/* After an install dialog: re-probe every add-on row and the Check tab. */
 function refreshIntegrationNotices(root) {
     if (!root.isConnected) return;
+    for (const slot of root.querySelectorAll('.storyline_addon_badge_slot')) renderIntegrationBadgeSlot(root, slot);
     for (const slot of root.querySelectorAll('.storyline_integration_slot')) renderIntegrationSlot(root, slot);
     updatePublishFunctions(root);
     requestRefresh(root);
@@ -525,7 +534,7 @@ function wireFunctionsSubview(root, state) {
     }
 
     const opener = root.querySelector('#storyline_open_functions');
-    upgradeControl(opener, { label: tr('Manage story functions') });
+    upgradeControl(opener, { label: tr('Manage add-ons') });
     opener.addEventListener('click', () => openSubview(root, subview));
 
     const close = () => closeSubview(root, subview);
@@ -609,7 +618,7 @@ function buildScenarioRow(scenario) {
     const content = document.createElement('textarea');
     content.classList.add('storyline_control', 'storyline_textarea', 'storyline_scenario_row_content');
     content.rows = 6;
-    content.placeholder = tr('The first narration of the session: set the scene, place {{user}} in it, and end at a moment where they can act.');
+    content.placeholder = tr('The first narration of the session: set the scene, place you (the player) in it, and end at a moment where you can act.');
     content.value = scenario.content ?? '';
     wrapWithExpandButton(content);
 
@@ -705,8 +714,8 @@ function buildCastRow(link) {
     const sub = makeEl('div', 'storyline_cast_sub');
     text.append(nameLine, sub);
 
-    const always = makeToggleChip(tr('Always'), tr('Always include this character in the prompt (skip the name scan)'), !!link?.alwaysInclude, 'storyline_cast_always');
-    const full = makeToggleChip(tr('Full'), tr('Inject the WHOLE card untrimmed: description, personality, scenario and embedded lorebook'), !!link?.full, 'storyline_cast_full');
+    const always = makeToggleChip(tr('Always in prompt'), tr('Always include this character in the prompt (skip the name scan)'), !!link?.alwaysInclude, 'storyline_cast_always');
+    const full = makeToggleChip(tr('Send whole card'), tr('Inject the WHOLE card untrimmed: description, personality, scenario and embedded lorebook'), !!link?.full, 'storyline_cast_full');
 
     const expand = makeButton({ icon: 'fa-solid fa-chevron-down', title: tr('Aliases & note'), className: 'menu_button menu_button_icon interactable storyline_cast_expand' });
     expand.setAttribute('aria-expanded', 'false');
@@ -1060,7 +1069,7 @@ function computeReadiness(root) {
             const params = { name: tr(def.name), status: describeIntegrationStatus(integration) };
             add('warn', integration.state === INTEGRATION_STATES.OUTDATED
                 ? tr('{name}: {status}', params)
-                : tr('{name}: {status} Players without it can still play — the function is simply left out.', params), 'extras');
+                : tr('{name}: {status} Players without it can still play — the add-on is simply left out.', params), 'extras');
         }
     }
 

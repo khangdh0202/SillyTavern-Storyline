@@ -4,10 +4,18 @@ import { EXTENSION_FOLDER } from '../storyline/constants.js';
 import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../../../../../scripts/popup.js';
 import { eventSource, event_types } from '../../../../../script.js';
 import { getContext } from '../../../../../scripts/st-context.js';
-import { getStorylines, getStoryline, deleteStoryline, duplicateStoryline, importStoryline, exportStoryline, countStorylines } from '../storyline/storage.js';
+import {
+    getStorylines,
+    getStoryline,
+    deleteStoryline,
+    duplicateStoryline,
+    importStoryline,
+    exportStoryline,
+    countStorylines,
+} from '../storyline/storage.js';
 import { readChatState, startStorylineChat, attachStorylineToCurrentChat, detachStorylineFromCurrentChat } from '../storyline/chat.js';
 import { findHostIndex, listSessions, isSessionOpen, openSession, deleteSession, deleteHostCardWithSessions } from '../storyline/sessions.js';
-import { refreshChatSettingsButton, openChatSettingsPopup, isStoryHubOpen } from './chat-settings.js';
+import { refreshChatSettingsButton, openChatSettingsPopup, isStoryHubOpen, evaluateSessionHealth } from './chat-settings.js';
 import { openStorylineEditor } from './editor.js';
 import { downloadStorylineJson, pickJsonFile } from './files.js';
 import { tr, localizeTree, getUiLanguage, setUiLanguage, UI_LANGUAGES } from '../storyline/i18n.js';
@@ -90,6 +98,7 @@ function refreshManager({ highlightId = null } = {}) {
     renderHero();
     renderList({ highlightId });
     updateTopBarEntry();
+    refreshExtensionsDrawer();
 }
 
 /* ---------------------------------------------------------------------------
@@ -434,7 +443,7 @@ function buildListRow(storyline, { active }) {
     const openingCount = storyline.firstMessages.length;
     metaParts.push(openingCount === 1 ? tr('1 opening') : tr('{n} openings', { n: openingCount }));
     const functionCount = Object.keys(storyline.functions?.entries ?? {}).length;
-    if (functionCount) metaParts.push(functionCount === 1 ? tr('1 function') : tr('{n} functions', { n: functionCount }));
+    if (functionCount) metaParts.push(functionCount === 1 ? tr('1 add-on') : tr('{n} add-ons', { n: functionCount }));
     const modified = formatRelativeTime(storyline.metadata?.modified);
     if (modified) metaParts.push(tr('edited {time}', { time: modified }));
     info.append(title, makeEl('div', 'storyline_list_meta', metaParts.join(' · ')));
@@ -803,6 +812,7 @@ export async function applyUiLanguage(language) {
         if (label) label.textContent = tr('Storylines');
     }
     updateTopBarEntry();
+    refreshExtensionsDrawer();
     toastr.info(tr('Language changed — reopening Storyline windows.'), 'Storyline');
     if (managerRoot?.isConnected) {
         await managerPopup?.complete(POPUP_RESULT.CANCELLED);
@@ -854,7 +864,12 @@ export function updateTopBarEntry() {
     }
     const active = getActiveStoryline();
     button.classList.toggle('storyline_topbar_active', !!active);
-    button.title = active ? tr('Storyline — {title}', { title: active.title }) : tr('Storylines');
+    const countLabel = count === 1 ? tr('1 story') : tr('{n} stories', { n: count });
+    button.title = active
+        ? tr('Story Library ({count}) — Playing: {title}', { count: countLabel, title: active.title })
+        : count > 0
+            ? tr('Story Library ({count})', { count: countLabel })
+            : tr('Story Library');
 }
 
 export function addTopBarEntry() {
@@ -871,7 +886,7 @@ export function addTopBarEntry() {
             button.id = 'storyline_topbar_button';
             button.tabIndex = 0;
             button.setAttribute('role', 'button');
-            button.setAttribute('aria-label', tr('Storylines'));
+            button.setAttribute('aria-label', tr('Story Library'));
             button.append(makeEl('div', 'drawer-icon fa-solid fa-book-open fa-fw'));
             button.append(makeEl('span', 'storyline_topbar_badge storyline_hidden', '0'));
             button.addEventListener('click', () => openStorylineManager());
@@ -884,7 +899,130 @@ export function addTopBarEntry() {
 
     if (!topBarEventsWired) {
         topBarEventsWired = true;
-        eventSource.on(event_types.CHAT_CHANGED, updateTopBarEntry);
-        eventSource.on(event_types.APP_READY, updateTopBarEntry);
+        eventSource.on(event_types.CHAT_CHANGED, () => {
+            updateTopBarEntry();
+            refreshExtensionsDrawer();
+        });
+        eventSource.on(event_types.APP_READY, () => {
+            updateTopBarEntry();
+            refreshExtensionsDrawer();
+        });
+        for (const apiEvent of [
+            event_types.ONLINE_STATUS_CHANGED,
+            event_types.MAIN_API_CHANGED,
+            event_types.CONNECTION_PROFILE_LOADED,
+        ]) {
+            if (apiEvent) eventSource.on(apiEvent, () => refreshExtensionsDrawer());
+        }
     }
+}
+
+/* ---------------------------------------------------------------------------
+ * Slim Launcher Drawer in Extensions Manager (#extensions_settings).
+ * Keeps full controls in Story Library & Story Hub; gives users looking in
+ * Extensions a 1-line summary, quick status, interface language selector,
+ * and an Open Story Library button.
+ * ------------------------------------------------------------------------ */
+
+function renderExtensionsDrawerBody(body) {
+    if (!body) return;
+    const count = countStorylines();
+    const active = getActiveStoryline();
+    const countLabel = count === 1 ? tr('1 story') : tr('{n} stories', { n: count });
+
+    body.replaceChildren();
+
+    const desc = makeEl('div', 'storyline_ext_desc', tr('Interactive storytelling with persistent worlds, cast, openings, and companion add-ons.'));
+
+    const statusRow = makeEl('div', 'storyline_ext_status_row');
+    const statusText = makeEl('span', 'storyline_ext_status', active
+        ? tr('{count} · Playing: {title}', { count: countLabel, title: active.title })
+        : tr('{count} · Normal chat', { count: countLabel }));
+    const health = evaluateSessionHealth(active, readChatState());
+    const healthPill = document.createElement('button');
+    healthPill.type = 'button';
+    healthPill.className = `storyline_ext_health_pill storyline_ext_health_${health.status}`;
+    healthPill.title = health.summary;
+    healthPill.append(
+        makeEl('span', `storyline_health_dot storyline_health_${health.status}`),
+        makeEl('span', '', health.label),
+    );
+    healthPill.addEventListener('click', () => {
+        if (active) openChatSettingsPopup({ focusHealth: true });
+        else openStorylineManager();
+    });
+    statusRow.append(statusText, healthPill);
+
+    const langRow = makeEl('label', 'storyline_ext_lang_row');
+    langRow.title = tr('Interface language');
+    const langLabel = makeEl('span', 'storyline_ext_lang_label');
+    langLabel.append(makeEl('i', 'fa-solid fa-globe fa-fw'), makeEl('span', '', tr('Interface language')));
+    const langSelect = document.createElement('select');
+    langSelect.className = 'storyline_control storyline_ext_lang_select';
+    langSelect.setAttribute('aria-label', tr('Interface language'));
+    for (const [code, name] of Object.entries(UI_LANGUAGES)) {
+        const option = document.createElement('option');
+        option.value = code;
+        option.textContent = name;
+        langSelect.append(option);
+    }
+    langSelect.value = getUiLanguage();
+    langSelect.addEventListener('change', () => void applyUiLanguage(langSelect.value));
+    langRow.append(langLabel, langSelect);
+
+    const actions = makeEl('div', 'storyline_ext_actions');
+    const openLib = makeButton({
+        icon: 'fa-solid fa-book-open',
+        label: tr('Open Story Library'),
+        className: 'menu_button interactable storyline_button storyline_button_primary storyline_ext_open_btn',
+    });
+    openLib.addEventListener('click', () => openStorylineManager());
+    actions.append(openLib);
+
+    if (active) {
+        const openHub = makeButton({
+            icon: 'fa-solid fa-sliders',
+            label: tr('Story Hub'),
+            className: 'menu_button interactable storyline_button storyline_ext_hub_btn',
+        });
+        openHub.addEventListener('click', () => openChatSettingsPopup());
+        actions.append(openHub);
+    }
+
+    body.append(desc, statusRow, langRow, actions);
+}
+
+export function refreshExtensionsDrawer() {
+    const body = document.getElementById('storyline_ext_drawer_body');
+    if (body) renderExtensionsDrawerBody(body);
+}
+
+export function addExtensionsDrawer() {
+    let attempts = 0;
+    const tryAdd = () => {
+        const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
+        if (!host) {
+            if (++attempts < 40) setTimeout(tryAdd, 250);
+            return;
+        }
+        if (document.getElementById('storyline_ext_drawer')) {
+            refreshExtensionsDrawer();
+            return;
+        }
+        const root = makeEl('div', 'storyline_ext_drawer storyline_theme');
+        root.id = 'storyline_ext_drawer';
+        const drawer = makeEl('div', 'inline-drawer');
+        const header = makeEl('div', 'inline-drawer-toggle inline-drawer-header');
+        const title = document.createElement('b');
+        title.append(makeEl('i', 'fa-solid fa-book-open fa-fw storyline_ext_drawer_icon'), document.createTextNode(' Storyline'));
+        const chevron = makeEl('div', 'inline-drawer-icon fa-solid fa-circle-chevron-down down');
+        header.append(title, chevron);
+        const content = makeEl('div', 'inline-drawer-content');
+        content.id = 'storyline_ext_drawer_body';
+        drawer.append(header, content);
+        root.append(drawer);
+        host.append(root);
+        renderExtensionsDrawerBody(content);
+    };
+    tryAdd();
 }

@@ -132,3 +132,14 @@ export function escapeHtml(value) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+/* Open ST's API Connections drawer (plug icon in the top bar). */
+export function openApiConnectionsPanel() {
+    document.querySelector('#sys-settings-button .drawer-toggle')?.click();
+}
+
+/* Open ST's AI Response Configuration drawer (where Enable function calling lives). */
+export function openAiResponseConfigPanel() {
+    const toggle = document.querySelector('#left-nav-panel .drawer-toggle, #leftNavDrawerIcon, #ai-config-button .drawer-toggle');
+    toggle?.click();
+}
