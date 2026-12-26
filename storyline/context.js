@@ -15,12 +15,14 @@ import { dropLegacyDefault } from './legacy-prompts.js';
 import { getStoryline } from './storage.js';
 import { readChatState, getChatSettings } from './chat.js';
 import { selectRelevantCharacters, getCardText, getCardBookEntries, truncateToTokenBudget, estimateTokens } from './characters.js';
-import { getUsableFunctionsForChat, getEffectiveInstruction, isFunctionCallingAvailable } from './functions.js';
+import { getUsableFunctionsForChat, getEffectiveInstruction, isFunctionCallingAvailable, isToolPathUsable } from './functions.js';
 import { buildNpcSection, listNpcs, PROMPT_NPC_LIMIT } from './data.js';
 import { buildLorebookContext } from './lorebooks.js';
 import { buildWorldStateContext, isWorldStateAvailable, isWorldStateFunctionActive, resolveName } from './world-state-bridge.js';
 import { buildDiceContext, stripDiceMarkers } from './dice-weaver-bridge.js';
 import { buildMemoryContext, RECENT_WINDOW as RECENT_SCAN_MESSAGES } from './memory-weaver-bridge.js';
+import { buildMilestoneContext } from './milestone-prompt.js';
+import { extractMilestoneTags, getSourceMessages, hasMilestones, isMilestoneInvocation } from './milestones.js';
 import { getHostInfo } from './host.js';
 import { fillPlayerMacros, loadPlayer } from './player.js';
 import { tr } from './i18n.js';
@@ -37,16 +39,17 @@ const PROMPT_BUDGET_SHARE = 0.85;
 const MIN_HISTORY_BUDGET = 256;
 
 /* Cut scale — cheapest narrative loss first. Protected (never listed):
-   storyteller, functions, reminder, a persona description, the player's
-   world_state sheet, tail output rules. A `shrinks` step replaces its block
-   with a shorter version instead of dropping it; a block without a shorter
-   version (The Player when playing as a persona) stays whole. */
+   storyteller, functions, reminder, a persona description, milestones, the
+   player's world_state sheet, tail output rules. A `shrinks` step replaces its
+   block with a shorter version instead of dropping it; a block without a
+   shorter version (The Player when playing as a persona) stays whole. */
 const BUDGET_CUT_SCALE = [
     { id: 'npcs', label: 'Known NPCs' },
     { id: 'characters', label: 'Relevant Characters (from #2)', shrinks: true },
     { id: 'lorebooks', label: 'World Lorebooks' },
     { id: 'world_state_directory', label: 'Character State Directory' },
     { id: 'memories', label: 'Story Memories' },
+    { id: 'truths', label: 'Older Truths', shrinks: true },
     { id: 'scene', label: 'Current Scene' },
     { id: 'world_time', label: 'World Time' },
     { id: 'persona', label: 'Player Card (shortened)', shrinks: true },
@@ -67,10 +70,6 @@ export function getPromptWindowTokens() {
 }
 
 /* Eligible history, oldest → newest. v0.2.0:
-   - C3: on a swipe ST pops the message being swiped only from ITS copy of
-     the chat (script.js coreChat.pop()); the global `chat` still holds it.
-     Mirror that, otherwise the model sees the reply it is re-writing as
-     already told and writes the next beat instead of an alternative.
    - C6: history is NOT macro-substituted (ST never does it either —
      re-running {{setvar}}/{{roll}}/{{random}} in old messages every
      generation mutated variables and rewrote the past).
@@ -99,14 +98,18 @@ export function stripFakeToolTranscripts(text) {
         .trim();
 }
 
-function collectHistoryMessages(type, { minMessages = 0, maxTokens = Infinity } = {}) {
+function collectHistoryMessages(source, { minMessages = 0, maxTokens = Infinity, stripMilestoneTags = false } = {}) {
     const items = [];
-    const source = type === 'swipe' ? chat.slice(0, -1) : chat;
     let tokens = 0;
     for (let i = source.length - 1; i >= 0; i--) {
         if (items.length >= minMessages && tokens > maxTokens) break;
         const mes = source[i];
-        const toolInvocations = Array.isArray(mes?.extra?.tool_invocations) ? mes.extra.tool_invocations : null;
+        const allInvocations = Array.isArray(mes?.extra?.tool_invocations) ? mes.extra.tool_invocations : null;
+        /* Lần gọi cột mốc KHÔNG vào lịch sử (ngoại lệ của invariant #14):
+           block Story Milestones nói thay, tính từ dấu, nên rút lại dấu là
+           prompt quên luôn. */
+        const toolInvocations = allInvocations?.filter((invocation) => !isMilestoneInvocation(invocation)) ?? null;
+        if (allInvocations?.length && !toolInvocations.length) continue;
         if (mes?.is_system && !toolInvocations) continue;
         if (mes?.extra?.type === 'narrator') continue;
         if (mes?.extra?.[IGNORE_SYMBOL]) continue;
@@ -120,6 +123,7 @@ function collectHistoryMessages(type, { minMessages = 0, maxTokens = Infinity } 
         } else {
             content = stripDiceMarkers(String(mes?.mes ?? '').trim());
             if (!mes?.is_user) content = stripFakeToolTranscripts(content);
+            if (!mes?.is_user && stripMilestoneTags) content = extractMilestoneTags(content).text;
         }
         if (!content) continue;
         items.push({ isUser: mes.is_user === true || !!toolInvocations, content });
@@ -207,6 +211,18 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const storytellerText = `${storytellerBase}\n\n${PERSPECTIVE_INSTRUCTIONS[perspective]}`;
     addSection('storyteller', 'Storyteller Instructions', storytellerText);
     addSection('plot', 'Story Context', storyline.plotAI);
+
+    const sourceMessages = getSourceMessages(chat, type);
+    const diceContext = buildDiceContext(storyline, chatState, type);
+    const milestoneContext = buildMilestoneContext(storyline, sourceMessages, {
+        type,
+        canCallTool: isToolPathUsable(type),
+        isDiceToolActive: diceContext.info.usesTool === true,
+    });
+    for (const section of milestoneContext.sections) {
+        addSection(section.id, section.title, section.text);
+    }
+
     addSection('guideline', 'Story Guidelines', storyline.promptGuideline);
 
     /* Collect ALL eligible history first: the planner needs the full
@@ -219,9 +235,10 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const contextShare = Number.isFinite(windowTokens) && windowTokens > 0
         ? Math.floor(windowTokens * PROMPT_BUDGET_SHARE)
         : Infinity;
-    const allHistory = collectHistoryMessages(type, {
+    const allHistory = collectHistoryMessages(sourceMessages, {
         minMessages: Math.max(LOREBOOK_SCAN_MESSAGES, RECENT_SCAN_MESSAGES, Number(settings.relevanceWindow) || 6),
         maxTokens: contextShare,
+        stripMilestoneTags: hasMilestones(storyline),
     });
 
     /* Linked lorebooks (v0.1.23): the ONLY path World Info content reaches a
@@ -348,7 +365,6 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
         addSection(section.id, section.title, section.text, section.isFilled);
     }
 
-    const diceContext = buildDiceContext(storyline, chatState, type);
     for (const section of diceContext.sections) {
         addSection(section.id, section.title, section.text);
     }
@@ -386,6 +402,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
        the remaining regular part #2+. */
     const shrunkBlocks = {
         characters: { text: characterParts.filter((_, index) => index === 0 || characterPartFull[index]).join('\n\n'), isFilled: true },
+        truths: { text: milestoneContext.recentTruths },
         persona: { text: playerSection.shortText, isFilled: true },
     };
 
@@ -509,6 +526,8 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
         dice: diceContext.info,
         memoryKeeper: memoryContext.info,
         lorebooks: lorebookContext.info,
+        /* null khi truyện không có cột mốc nào. */
+        journey: milestoneContext.journey,
         player: playerSection.info,
         activeFunctions: activeFunctions.map((activeFunction) => activeFunction.def.id),
         sections: kept.map((section) => ({ id: section.id, title: section.title, tokens: estimateTokens(section.text) })),

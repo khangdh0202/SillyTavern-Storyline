@@ -15,7 +15,9 @@ import {
     BUILT_IN_FUNCTIONS,
     VALID_FUNCTION_MODES,
     FUNCTION_MODES,
+    MILESTONE_LIMITS,
 } from './constants.js';
+import { STAT_SYMBOLS, STAT_TESTS } from './milestones.js';
 import { dropLegacyDefault } from './legacy-prompts.js';
 import { tr } from './i18n.js';
 
@@ -28,6 +30,79 @@ function clampNumber(value, min, max, fallback) {
 function cleanString(value, maxLength = MAX_FIELD_LENGTH) {
     if (typeof value !== 'string') return '';
     return value.slice(0, maxLength);
+}
+
+/* File viết tay hay dùng các cách ghi khác của cùng một phép so. */
+const STAT_OPERATOR_ALIASES = { '==': '=', ...Object.fromEntries(Object.entries(STAT_SYMBOLS).map(([op, symbol]) => [symbol, op])) };
+
+/* File viết tay hay ghi id bằng số. */
+function cleanId(value) {
+    return typeof value === 'number' ? String(value) : cleanString(value, 200).trim();
+}
+
+/* Điều kiện chỉ số. Phần thiếu hoặc sai được GIỮ RỖNG chứ không đoán: điều
+   kiện dở dang thì không bao giờ đạt, còn đoán sai là mở bí mật sớm. */
+function normalizeStatCondition(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const operator = cleanString(raw.op, 10).trim();
+    const op = STAT_OPERATOR_ALIASES[operator] ?? operator;
+    const hasValue = typeof raw.value === 'number' || (typeof raw.value === 'string' && raw.value.trim() !== '');
+    const value = hasValue ? Number(raw.value) : NaN;
+    return {
+        character: cleanString(raw.character, MILESTONE_LIMITS.statName).trim(),
+        name: cleanString(raw.name, MILESTONE_LIMITS.statName).trim(),
+        op: Object.hasOwn(STAT_TESTS, op) ? op : '',
+        value: Number.isFinite(value) ? value : null,
+    };
+}
+
+/* Một cột mốc tới bằng MỘT trong hai cách: có `stat` thì là chỉ số, không thì
+   là khoảnh khắc (`moment`). */
+function normalizeMilestone(raw, id, after) {
+    const stat = normalizeStatCondition(raw?.stat);
+    return {
+        id,
+        title: cleanString(raw?.title, MILESTONE_LIMITS.title),
+        after,
+        moment: stat ? '' : cleanString(raw?.moment, MILESTONE_LIMITS.moment),
+        stat,
+        clues: cleanString(raw?.clues, MILESTONE_LIMITS.clues),
+        truth: cleanString(raw?.truth, MILESTONE_LIMITS.truth),
+        hint: cleanString(raw?.hint, MILESTONE_LIMITS.hint),
+    };
+}
+
+/* Cột mốc và kết cục dùng chung một không gian id và một giới hạn số lượng.
+   `after` chỉ nhận cột mốc nằm phía trên, nên không thể có vòng lặp. */
+function normalizeArc(rawMilestones, rawEndings, storyTitle) {
+    const warn = (text) => console.warn(`[Storyline] "${storyTitle}": ${text}`);
+    const milestoneRows = Array.isArray(rawMilestones) ? rawMilestones : [];
+    const endingRows = Array.isArray(rawEndings) ? rawEndings : [];
+    if (milestoneRows.length + endingRows.length > MILESTONE_LIMITS.perStory) {
+        warn(`only the first ${MILESTONE_LIMITS.perStory} milestones and endings are kept.`);
+    }
+
+    const usedIds = new Set();
+    const milestoneIds = new Set();
+    const normalizeRow = (raw) => {
+        const wantedId = cleanId(raw?.id);
+        const isDuplicate = usedIds.has(wantedId);
+        if (isDuplicate) warn(`milestone id "${wantedId}" is used twice; the later one gets a new id.`);
+        const id = wantedId && !isDuplicate ? wantedId : uuidv4();
+        usedIds.add(id);
+        const wantedAfter = cleanId(raw?.after);
+        const after = milestoneIds.has(wantedAfter) ? wantedAfter : '';
+        if (wantedAfter && !after) warn(`"${id}" opens after "${wantedAfter}", which is not a milestone above it; it now opens anytime.`);
+        return normalizeMilestone(raw, id, after);
+    };
+
+    const milestones = milestoneRows.slice(0, MILESTONE_LIMITS.perStory).map((raw) => {
+        const milestone = normalizeRow(raw);
+        milestoneIds.add(milestone.id);
+        return milestone;
+    });
+    const endings = endingRows.slice(0, MILESTONE_LIMITS.perStory - milestones.length).map(normalizeRow);
+    return { milestones, endings };
 }
 
 export function createDefaultStoryline() {
@@ -48,6 +123,8 @@ export function createDefaultStoryline() {
         aiReminder: '',
         aiOutputReminder: '',
         firstMessages: [],
+        milestones: [],
+        endings: [],
         characters: [],
         userCard: { avatar: '' },
         playerPersonas: [],
@@ -92,6 +169,8 @@ export function normalizeStoryline(raw) {
             title: cleanString(entry?.title, 200) || 'Scenario',
             content: cleanString(entry?.content),
         }));
+
+    Object.assign(storyline, normalizeArc(storyline.milestones, storyline.endings, storyline.title));
 
     if (!Array.isArray(storyline.characters)) storyline.characters = [];
     storyline.characters = storyline.characters

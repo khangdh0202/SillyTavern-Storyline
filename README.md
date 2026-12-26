@@ -57,11 +57,12 @@ Storyline:       a story is being narrated around me.
 
 ## What it does
 
-- **Story Library** — define stories independently of character cards: title, category, banner, pitch, world & plot, story rules, key facts, narration style, openings, linked cast and lorebooks. Export/import as JSON ([format + AI prompt](IMPORT_FORMAT.md)), duplicate, search and filter by category.
-- **Storyteller narration** — the entire generation prompt is rebuilt through SillyTavern's official hook events: storyteller identity → story context → guidelines → linked lorebooks → story functions → key facts → player → relevant characters → NPCs → memories → world state → dice → history → output rules. Everything else stays native (streaming, abort, swipes, branching, chat persistence).
+- **Story Library** — define stories independently of character cards: title, category, banner, pitch, world & plot, story rules, key facts, narration style, openings, milestones and endings, linked cast and lorebooks. Export/import as JSON ([format + AI prompt](IMPORT_FORMAT.md)), duplicate, search and filter by category.
+- **Storyteller narration** — the entire generation prompt is rebuilt through SillyTavern's official hook events: storyteller identity → story context → milestones → guidelines → linked lorebooks → story functions → key facts → player → relevant characters → NPCs → memories → world state → dice → history → output rules. Everything else stays native (streaming, abort, swipes, branching, chat persistence).
 - **Start session screen** — before each session, pick your persona or any character card as the player (`{{user}}`) and the opening. The player card is never a speaker and never scanned as cast; its description/personality becomes the player's sheet, the story calls you by the card's name, your messages carry its name and picture, and your persona is not sent along.
+- **Milestones and endings** — keep the secrets of a story from the AI until the player gets there. The storyteller knows the moment and a few clues, and is told the truth only when that moment comes, by a scene or by a stat (with Character State). A card marks each milestone in the chat, the Hub shows your Journey with hints, and endings are collected as stars across playthroughs. Optional, per story.
 - **Smart character injection** — linked characters are lightweight references. Each turn, only characters mentioned in the recent story window are loaded (cached) and injected, each capped by a per-character and total token budget. A story works perfectly with zero linked characters.
-- **Story Hub** — a live dashboard button next to the chat input: prompt budget bar, perspective (1st/2nd/3rd person), function toggles, cast, recorded NPCs and per-chat prompt overrides.
+- **Story Hub** — a live dashboard button next to the chat input: journey, prompt budget bar, perspective (1st/2nd/3rd person), function toggles, cast, recorded NPCs and per-chat prompt overrides.
 - **Sessions with real names** — chats are named `"<Story Title> #<session number>"`, the story banner becomes the chat's avatar, and the "Narrator" chip replaces the host card's name.
 - **Built-in functions (alpha)** — Character Name Generator (with a real tool), World State, Dice Roller, Memory Keeper. Toggle per story, per chat.
 
@@ -88,7 +89,7 @@ Storyline:       a story is being narrated around me.
 ## Compatibility
 
 - SillyTavern **1.18.0+**
-- Chat completion APIs: full experience (native tool calling detected automatically). Text completion APIs: works, but function-calling degrades to inline guidance and instruct-mode wrapping is bypassed.
+- Chat completion APIs: full experience (native tool calling detected automatically). Text completion APIs: works, but function-calling degrades to inline guidance (milestones then reveal their truth one reply later) and instruct-mode wrapping is bypassed.
 - Single-character chats (group chats cannot host a Storyline).
 
 ## Installation

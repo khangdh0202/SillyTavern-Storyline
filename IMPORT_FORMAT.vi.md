@@ -12,6 +12,7 @@ Ví dụ hoàn chỉnh, import được ngay: [`examples/sample-storyline.json`]
 2. Lưu câu trả lời thành file đuôi `.json`, ví dụ `truyen-cua-toi.json`. Chỉ lưu phần JSON, bỏ các dấu ```` ``` ```` bao quanh.
 3. Trong SillyTavern, mở **Storylines** → **Import** và chọn file.
 4. Mở storyline mới trong **Editor**:
+   - Tab **Arc**: đọc lại các cột mốc và kết cục, trừ khi bạn muốn tự chơi truyện mà chưa biết bí mật.
    - Tab **Cast**: liên kết các character card muốn dùng (xem [Nhân vật](#nhân-vật-và-các-liên-kết-khác)).
    - Tab **Story**: thêm banner nếu muốn.
    - Tab **Check**: xem danh sách kiểm tra và kích thước prompt.
@@ -36,11 +37,42 @@ FORMAT (all keys are optional except "title"; keep the key names exactly as writ
   "category": "One genre word, e.g. Fantasy, Mystery, Sci-Fi, Horror, Romance, Slice of Life",
   "language": "Story language code: en, vi, ja, zh, ko, es, fr, de, other — or \"\" for auto",
   "plotSummary": "PITCH. 2–4 sentences shown to the PLAYER in the library. Never sent to the AI. No spoilers.",
-  "plotAI": "WORLD & PLOT. The narrator's private briefing: setting, premise, factions, key places, key people (name, role, personality, what they want, what they hide), the hidden truth, and the starting tension. This is the most important field. Use plain-text headings in CAPITALS and short paragraphs or '- ' lists.",
-  "promptGuideline": "STORY RULES. 4–10 '- ' bullet rules for how the world behaves and how the narrator should run it: pacing, what must stay secret, how consequences work, tone, content limits.",
+  "plotAI": "WORLD & PLOT. The narrator's briefing: setting, premise, factions, key places, key people (name, role, personality, what they want), and the starting tension. No secrets here. This is the most important field. Use plain-text headings in CAPITALS and short paragraphs or '- ' lists.",
+  "promptGuideline": "STORY RULES. 4–10 '- ' bullet rules for how the world behaves and how the narrator should run it: pacing, how consequences work, tone, content limits.",
   "aiReminder": "KEY FACTS. 3–8 '- ' bullets of facts that must ALWAYS stay true (who the player is, what is already known, who is alive). Keep it short.",
   "firstMessages": [
     { "title": "Short opening name", "content": "The first narrator message the player sees. 120–300 words of in-world prose that sets the scene and ends on a hook or a choice." }
+  ],
+  "milestones": [
+    {
+      "id": "short-unique-id",
+      "title": "Name of the milestone, max 200 characters. The player sees it once it is reached.",
+      "after": "",
+      "moment": "REACHED WHEN. The event that opens the secret, max 300 characters, e.g. {{user}} opens the sealed room.",
+      "clues": "CLUES. What the narrator may let slip before that, max 600 characters.",
+      "truth": "THE TRUTH. The secret itself, max 2000 characters. The narrator is told only when the moment comes.",
+      "hint": "HINT. One line that points the player toward it, max 300 characters."
+    },
+    {
+      "id": "another-id",
+      "title": "A milestone that waits for a stat",
+      "after": "short-unique-id",
+      "stat": { "character": "Exact character name, or {{user}}", "name": "Trust", "op": ">=", "value": 70 },
+      "clues": "",
+      "truth": "What comes out once the stat is there.",
+      "hint": ""
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending-id",
+      "title": "Name of the ending",
+      "after": "another-id",
+      "moment": "What the player does to bring the story to this ending.",
+      "clues": "",
+      "truth": "THE LAST SCENE. How it plays out, what it costs, what the final image is.",
+      "hint": ""
+    }
   ],
   "characters": [],
   "defaultChatSettings": { "perspective": "second" },
@@ -58,9 +90,14 @@ FORMAT (all keys are optional except "title"; keep the key names exactly as writ
 
 RULES:
 - Valid JSON only: double quotes, no comments, no trailing commas. Line breaks inside strings are written as \n.
-- Write the story content (plotSummary, plotAI, promptGuideline, aiReminder, firstMessages) in the story's language.
-- The player character is {{user}}. In plotAI, promptGuideline and aiReminder, write {{user}} to mean the player (it is replaced by the player's name). In firstMessages, do not use {{user}} — address the player as "you" (or by role, e.g. "the new keeper"), and never decide what the player says, thinks or does.
-- Everything secret goes in plotAI, clearly marked as hidden from the player. plotSummary must contain no spoilers.
+- Write the story content (plotSummary, plotAI, promptGuideline, aiReminder, firstMessages, milestones, endings) in the story's language.
+- The player character is {{user}}. In plotAI, promptGuideline, aiReminder, milestones and endings, write {{user}} to mean the player (it is replaced by the player's name). In firstMessages, do not use {{user}} — address the player as "you" (or by role, e.g. "the new keeper"), and never decide what the player says, thinks or does.
+- Secrets never go in plotAI, promptGuideline or aiReminder: the narrator reads those from the first turn and gives away what it knows. Write there only what people in this world believe. Every secret goes in the "truth" of a milestone or an ending. plotSummary must contain no spoilers.
+- Milestones are the secrets and turning points; endings are the ways the story can close. Give 2–5 milestones and 2–4 endings, at most 30 milestones and endings in total. A session reaches only one ending.
+- "moment" is something that happens in the story, never the answer behind it. Right: "{{user}} opens the sealed room". Wrong: "{{user}} learns that the king is dead". Best when it is something the player does: opens, asks, goes somewhere.
+- "clues" may point at the truth but must not state it. "hint" and "title" are read by the player: no spoilers in them.
+- "id" is a short unique name in lowercase. "after" is "" (it can happen at any time) or the id of a milestone listed ABOVE it; an ending may use any milestone. Use "after" when a secret makes no sense before another one is out.
+- Each milestone or ending has either "moment" or "stat", not both. Use "stat" only if "functions.entries" includes world_state. "op" is ">=", "<=" or "=".
 - Give 1–3 openings in firstMessages, each a different way into the story.
 - perspective is "second" (you), "first" (I) or "third" (he/she/they, by name).
 - Leave "characters" as an empty array: character cards are linked later inside SillyTavern. Describe every important NPC inside plotAI instead.
@@ -68,7 +105,7 @@ RULES:
 - Optional functions in "functions.entries" (mode is "default_off", "default_on" or "required"; leave instruction "" to use the built-in instruction):
   - character_name_generator — the narrator names new NPCs consistently. Usually "default_on".
   - dice_roller — d20 dice rolls (needs the Dice Weaver extension). Use for games with skill checks.
-  - world_state — HP, stats, inventory, relationships, game time (needs the Character State extension). Use for RPG-style tracking.
+  - world_state — HP, stats, inventory, relationships, game time (needs the Character State extension). Use for RPG-style tracking, and for milestones that wait for a stat.
   - memory_keeper — long-term story memory (needs the Memory Weaver extension). Good for long campaigns.
   Only include the functions the story benefits from. If you include dice_roller or world_state, you may put the game's rules (stats, difficulty, what triggers a roll) in "functions.prompt" (max ~2000 tokens).
 ````
@@ -76,7 +113,8 @@ RULES:
 ### Mẹo để có kết quả tốt
 
 - **Cho AI một ý tưởng thật**, đừng chỉ ghi thể loại. Người chơi là ai? Họ muốn gì? Cái gì cản đường? Bí mật là gì?
-- **Yêu cầu viết lại** nếu `plotAI` còn sơ sài. Nó nên giống ghi chú của người quản trò: tên, địa điểm, động cơ và bí mật cụ thể.
+- **Yêu cầu viết lại** nếu `plotAI` còn sơ sài. Nó nên giống ghi chú của người quản trò: tên, địa điểm và động cơ cụ thể.
+- **Soát xem bí mật có nằm sai chỗ không.** Nếu `plotAI` hay `aiReminder` nói thẳng ai là thủ phạm, hãy bảo AI chuyển điều đó vào một cột mốc. Những gì nằm trong hai trường này có thể bị nói ra ngay câu trả lời đầu tiên.
 - **Key Facts càng ngắn càng tốt.** Trường này được gửi ở mọi lượt; 3–8 dòng là đủ.
 - **Thế giới lớn nên để trong lorebook.** Nếu bối cảnh cần nhiều trang lore, chỉ giữ phần cốt lõi trong `plotAI`, phần còn lại đưa vào một World Info book của SillyTavern rồi liên kết ở **Extras → Linked Lorebooks**.
 
@@ -91,10 +129,12 @@ Tên key trong file khác với nhãn trong editor. Mọi trường đều khôn
 | `category` | Category | — | Nhãn thể loại để nhóm trong Thư viện. |
 | `language` | Language | Định hướng tên NPC | `en`, `vi`, `ja`, `zh`, `ko`, `es`, `fr`, `de`, `other`, hoặc `""` để tự động. |
 | `plotSummary` | Pitch | **Không** — chỉ người chơi thấy | Đoạn giới thiệu ngắn, không spoil, hiện ở Thư viện và màn hình Start. |
-| `plotAI` | World & Plot | Có, mục "Story Context" | Bản brief đầy đủ cho người kể: thế giới, tiền đề, nhân vật, bí mật, tình huống mở đầu. |
+| `plotAI` | World & Plot | Có, mục "Story Context" | Bản brief đầy đủ cho người kể: thế giới, tiền đề, nhân vật, tình huống mở đầu. Không ghi bí mật: trường này được gửi từ lượt đầu tiên. |
 | `promptGuideline` | Story Rules | Có, mục "Story Guidelines" | Thế giới vận hành ra sao. Được ưu tiên hơn Narration Style. |
-| `aiReminder` | Key Facts | Có, mục "Important Story Facts" | Những sự thật luôn phải đúng. |
+| `aiReminder` | Key Facts | Có, mục "Important Story Facts" | Những sự thật luôn phải đúng. Cũng không ghi bí mật ở đây. |
 | `firstMessages` | Openings | Hiện trong chat | Mảng `{ "title", "content" }`, tối đa 50. Người chơi chọn một khi bắt đầu. |
+| `milestones` | Arc → Milestones | Từng phần, xem [Cột mốc và kết cục](#cột-mốc-và-kết-cục) | Các bí mật và bước ngoặt, theo thứ tự. |
+| `endings` | Arc → Endings | Từng phần, xem [Cột mốc và kết cục](#cột-mốc-và-kết-cục) | Những cách truyện có thể khép lại. |
 | `storytellerPrompt` | Narration Style | Có | Để `""` để dùng phong cách có sẵn. Chỉ điền khi muốn giọng kể khác hẳn. Editor giới hạn ~10.000 token; riêng import chấp nhận tới 200.000 ký tự. |
 | `aiOutputReminder` | Output Reminder | Có, chỉ dẫn cuối cùng | Để `""` để dùng nhắc nhở có sẵn. Dùng cho quy tắc độ dài hay định dạng ("cuối mỗi lượt có dòng trạng thái"). |
 | `defaultChatSettings.perspective` | Default perspective | Có | `"second"` (mặc định), `"first"` hoặc `"third"`. Người chơi đổi được theo từng chat. |
@@ -115,6 +155,57 @@ Các key sau bị bỏ qua hoặc thay thế khi import, nên đừng ghi vào: 
 ### Macro
 
 `{{user}}` (tên người chơi) được thay thế trong mọi trường gửi cho AI. **Openings được hiển thị đúng nguyên văn**, nên ở đó hãy viết "bạn" thay vì `{{user}}`. Tránh dùng `{{char}}`: trong chat Storyline nó trỏ tới host card ẩn của truyện, không phải một nhân vật.
+
+### Cột mốc và kết cục
+
+Cột mốc (milestone) là một bí mật hoặc một bước ngoặt. Người kể chỉ biết khoảnh khắc và manh mối, tới khi truyện đi tới đó mới được cho biết sự thật, nên không thể lỡ miệng sớm. Kết cục (ending) hoạt động y như vậy và khép truyện lại; mỗi phiên chỉ tới một kết cục. Một truyện có tối đa 30 cột mốc và kết cục cộng lại. Không cần thì bỏ cả hai mảng: truyện chạy y như trước giờ.
+
+| Trường | Nhãn trong editor | Ai đọc | Nội dung |
+| --- | --- | --- | --- |
+| `id` | — | Không ai | Tên ngắn, không trùng, ví dụ `founding-book`. Phiên chơi nhớ những gì đã tới theo id này, nên đừng đổi khi truyện đã có người chơi. |
+| `title` | Title | Người chơi, khi đã tới. Không bao giờ gửi cho AI | Tên ngắn, tối đa 200 ký tự. |
+| `after` | Opens after | — | `""` là lúc nào cũng được, hoặc `id` của một cột mốc nằm phía trên. Kết cục dùng được mọi cột mốc. |
+| `moment` | Reached when: A moment in the story | AI, khi đang mở | Sự kiện mở ra bí mật, tối đa 300 ký tự. Viết khoảnh khắc, đừng viết đáp án; tốt nhất là việc người chơi làm. |
+| `stat` | Reached when: A stat reaches a value | — | Dùng thay cho `moment`: `{ "character", "name", "op", "value" }`. `op` là `">="`, `"<="` hoặc `"="`. `character` là tên chính xác, hoặc `{{user}}` cho người chơi. Cần extension Character State. |
+| `clues` | Clues to plant | AI, khi đang mở | Những gì được hé ra sớm, tối đa 600 ký tự. Không có manh mối thì người kể không có gì để gieo. |
+| `truth` | The truth | AI, chỉ khi đã tới | Chính là điều bí mật, tối đa 2000 ký tự. Với kết cục: cảnh cuối diễn ra thế nào. |
+| `hint` | Hint for the player | Người chơi, khi đang mở. Không bao giờ gửi cho AI | Một dòng, tối đa 300 ký tự. Bỏ trống thì hiện "???". |
+
+```json
+"milestones": [
+    {
+        "id": "founding-book",
+        "title": "Trang đầu tiên",
+        "after": "",
+        "moment": "{{user}} mở Founding Book ra đọc.",
+        "clues": "Gáy sách đã được khâu lại. Con dấu của các gia tộc đóng bằng sáp mới hơn.",
+        "truth": "Ruộng muối vốn là của chung. Ba gia tộc đã làm giả giấy tờ từ một thế kỷ trước.",
+        "hint": "Không ai được phép đọc Founding Book. Nó nằm trong két của bạn."
+    },
+    {
+        "id": "lise-confides",
+        "title": "Trang của riêng Lise",
+        "after": "founding-book",
+        "stat": { "character": "Lise Ivel", "name": "Trust", "op": ">=", "value": 70 },
+        "clues": "Cứ nhắc tới bà ngoại là Lise lảng sang chuyện khác.",
+        "truth": "Lise biết chuyện làm giả từ hồi còn nhỏ. Cô muốn nó được phơi bày, nhưng sợ mình phải là người làm việc đó.",
+        "hint": "Lise Ivel đang cân nhắc có nên kể bạn nghe một chuyện."
+    }
+],
+"endings": [
+    {
+        "id": "pans-for-all",
+        "title": "Ruộng muối không thuộc về ai",
+        "after": "founding-book",
+        "moment": "{{user}} công khai sự thật trong Founding Book.",
+        "clues": "",
+        "truth": "Chuông đổ sai giờ, những người làm muối kéo nhau ra bãi triều. Cho thấy {{user}} phải trả giá gì.",
+        "hint": "Điều đã viết ra thì đọc to lên được."
+    }
+]
+```
+
+Muốn một cột mốc cần hai điều kiện ("cô ấy tin bạn **và** chịu kể") thì nối chuỗi: một cột mốc `stat` trước, rồi một cột mốc `moment` mở sau nó.
 
 ### Function
 
@@ -163,4 +254,5 @@ Liên kết tới card hay book không tồn tại vẫn được giữ, và tab
 - Trường văn bản chứa tối đa 200.000 ký tự. Tiêu đề và thể loại tối đa 200.
 - **"Invalid storyline JSON"** nghĩa là file không phải JSON hợp lệ. Nguyên nhân thường gặp là dấu phẩy thừa ở cuối, ngoặc kép kiểu chữ (`“ ”`), comment, hoặc còn sót dấu ```` ``` ````. Hãy bảo AI "return only valid JSON", hoặc dán file vào một trang kiểm tra JSON.
 - **"Storyline data must be a JSON object"** nghĩa là file chứa mảng hoặc văn bản thường thay vì `{ … }`.
+- Cột mốc có `after` trỏ tới id không tồn tại, hoặc nằm bên dưới nó, sẽ thành mở lúc nào cũng được. Cột mốc không có `moment` mà `stat` cũng thiếu phần thì không bao giờ tới được. Tab **Check** liệt kê loại thứ hai.
 - Key lạ vẫn được giữ nhưng không dùng, còn sai kiểu dữ liệu thì về mặc định. Gõ nhầm như `"plotAi"` vẫn import không báo lỗi, nhưng trường đó sẽ trống, nên hãy xem tab **Check** sau khi import.

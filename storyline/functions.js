@@ -8,6 +8,7 @@ import { readChatState, isStorylineChat } from './chat.js';
 import { getStoryline } from './storage.js';
 import { recordGeneratedNpc } from './data.js';
 import { isIntegrationReady } from './integrations.js';
+import { hasMilestones } from './milestones.js';
 
 export function getActiveFunctionsForChat(storyline, chatState) {
     const active = chatState?.functions?.active ?? {};
@@ -55,6 +56,23 @@ export function getEffectiveInstruction(activeFunction) {
 
 export function isFunctionCallingAvailable() {
     return ToolManager.isToolCallingSupported();
+}
+
+/* Lượt sinh tin loại này có thật sự gọi được tool không: SillyTavern không
+   đưa tool cho quiet / continue / impersonate. */
+export function isToolPathUsable(generationType) {
+    if (!isFunctionCallingAvailable()) return false;
+    try {
+        return ToolManager.canPerformToolCalls(generationType ?? 'normal');
+    } catch {
+        return isFunctionCallingAvailable();
+    }
+}
+
+/* Mọi câu báo "model không gọi được tool" đi qua đây: truyện có cột mốc thì nói
+   thêm là cột mốc vẫn chạy (có đường thẻ chữ), kẻo người chơi tưởng truyện hỏng. */
+export function describePausedTools(warning, storyline) {
+    return hasMilestones(storyline) ? `${warning} ${tr('Milestones still work without it.')}` : warning;
 }
 
 export function isApiOffline() {

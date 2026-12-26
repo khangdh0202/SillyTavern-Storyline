@@ -990,6 +990,11 @@ body.storyline-active #rm_button_selected_ch {
     color: #fbbf24;
 }
 
+.storyline_theme .storyline_function_warning .storyline_button {
+    width: auto;
+    white-space: nowrap;
+}
+
 .storyline_theme .storyline_hidden {
     display: none !important;
 }
@@ -1051,13 +1056,11 @@ body.storyline-active #rm_button_selected_ch {
     line-height: 1.4;
     text-align: center;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     background: var(--stl-accent-soft, rgba(45, 212, 191, 0.14));
-    color: var(--stl-accent, #2dd4bf);
+    /* The teal of the border is unreadable on the grey chip of a light theme. */
+    color: var(--SmartThemeBodyColor);
     border: 1px solid var(--stl-accent-glow, rgba(45, 212, 191, 0.35));
-}
-
-#storyline_chat_settings .storyline_sendform_badge.storyline_sf_zero {
-    opacity: 0.55;
 }
 
 /* Narrow send form: icon + badge only, like the Dice Weaver chip. */
@@ -2180,7 +2183,7 @@ body.storyline-active #rm_button_selected_ch {
     }
 }
 
-/* Narrow screens: the 5 editor tabs scroll horizontally instead of wrapping
+/* Narrow screens: tabs scroll horizontally instead of wrapping
    or overflowing. */
 @media (max-width: 480px) {
     .storyline_theme .storyline_tabs {
@@ -2238,8 +2241,30 @@ body.storyline-active #rm_button_selected_ch {
     flex-direction: row;
     justify-content: center;
     gap: 6px;
-    padding: 8px 10px 9px;
+    /* Tabs grow to fill a wide row, so this is only the least they may shrink to. */
+    padding: 8px 4px 9px;
     white-space: nowrap;
+}
+
+/* The row is measured (watchTabFit): too narrow for every label = icons only,
+   except the open tab, whose label is cut short before anything is pushed out. */
+.storyline_editor .storyline_tabs_compact {
+    gap: 0;
+}
+
+.storyline_editor .storyline_tabs_compact .storyline_tab_active {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.storyline_editor .storyline_tabs_compact .storyline_tab_active > span:not(.storyline_tab_badge) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.storyline_editor .storyline_tabs_compact .storyline_tab:not(.storyline_tab_active) > span:not(.storyline_tab_badge) {
+    display: none;
 }
 
 .storyline_editor .storyline_tab i {
@@ -2904,14 +2929,6 @@ body.storyline-active #rm_button_selected_ch {
         display: none;
     }
 
-    .storyline_editor .storyline_tab span:not(.storyline_tab_badge) {
-        display: none;
-    }
-
-    .storyline_editor .storyline_tab {
-        padding: 9px 8px;
-    }
-
     .storyline_cast_details {
         padding-left: 8px;
     }
@@ -3270,26 +3287,6 @@ body.storyline-active #rm_button_selected_ch {
 }
 
 @media (max-width: 600px) {
-    .storyline_editor .storyline_tabs {
-        gap: 0;
-        overflow-x: hidden;
-        scrollbar-width: none;
-    }
-
-    .storyline_editor .storyline_tab {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 9px 2px;
-    }
-
-    .storyline_editor .storyline_tab_badge {
-        position: absolute;
-        top: 2px;
-        right: 2px;
-    }
-}
-
-@media (max-width: 600px) {
     .storyline_editor .storyline_card {
         padding: 12px 10px;
     }
@@ -3421,13 +3418,14 @@ body.storyline-active #rm_button_selected_ch {
 
 /* Library: session line + the "new session" button next to Continue. */
 .storyline_mgr_sessions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
     margin-top: 2px;
     font-size: 0.82em;
     font-weight: 600;
     color: var(--stl-accent);
+}
+
+.storyline_mgr_session_count {
+    white-space: nowrap;
 }
 
 .storyline_list_actions .storyline_mgr_new_session {
@@ -4087,4 +4085,606 @@ body.storyline-ui-simple .storyline_advanced_only {
 
 .storyline_start_player_hint {
     margin: 2px 0 6px;
+}
+
+/* ============================================================================
+ * Milestones and endings: chat cards, Hub journey, ending stars.
+ * ========================================================================== */
+.storyline_theme {
+    /* Pulled toward the text color so the stars stay readable on light themes. */
+    --stl-gold: color-mix(in srgb, var(--golden) 65%, var(--SmartThemeBodyColor));
+}
+
+.storyline_stars {
+    letter-spacing: 0.12em;
+    overflow-wrap: anywhere;
+}
+
+.storyline_stars_found {
+    color: var(--stl-gold);
+}
+
+.storyline_stars_missing {
+    color: var(--stl-text-dim);
+}
+
+.storyline_arc_overview {
+    margin-top: 6px;
+    font-size: 0.88em;
+    font-weight: 700;
+}
+
+.storyline_milestone_symbol {
+    flex: 0 0 auto;
+    width: 1.2em;
+    color: var(--stl-accent);
+    text-align: center;
+}
+
+.storyline_ending_symbol {
+    color: var(--stl-gold);
+}
+
+.storyline_milestone_title {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The single action behind a "more" button opens below the row, never as a
+   floating menu: SillyTavern clips everything outside a message. */
+.storyline_theme .storyline_more_toggle {
+    flex: 0 0 auto;
+    min-width: 32px;
+    min-height: 28px;
+    margin-left: auto;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--stl-text-dim);
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_more_toggle:hover,
+.storyline_theme .storyline_more_toggle[aria-expanded='true'] {
+    color: var(--stl-accent);
+}
+
+.storyline_more_panel {
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+}
+
+.storyline_theme .storyline_more_action,
+.storyline_theme .storyline_ending_actions .storyline_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-height: 32px;
+    margin: 4px 0;
+    padding: 4px 12px;
+}
+
+.storyline_theme .storyline_more_toggle:focus-visible,
+.storyline_theme .storyline_more_action:focus-visible,
+.storyline_theme .storyline_journey_jump:focus-visible,
+.storyline_theme .storyline_ending_line:focus-visible,
+.storyline_theme .storyline_milestone_open:focus-visible,
+.storyline_theme .storyline_release_notice_dismiss:focus-visible,
+.storyline_theme .storyline_arc_jump:focus-visible,
+.storyline_theme .storyline_ending_actions .storyline_button:focus-visible {
+    outline: 2px solid var(--stl-accent);
+    outline-offset: -2px;
+}
+
+/* Chat cards */
+.storyline_story_card {
+    box-sizing: border-box;
+    max-width: calc(100% - var(--mes-right-spacing, 0px));
+    color: var(--SmartThemeBodyColor);
+}
+
+.storyline_story_card_new {
+    animation: storyline_card_arrive 0.25s ease-out 1;
+}
+
+@keyframes storyline_card_arrive {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+.storyline_milestone_card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    margin: 4px 0;
+    padding: 2px 4px 2px 8px;
+    border-left: 2px solid var(--stl-accent);
+    border-radius: 0 8px 8px 0;
+    background: var(--stl-surface);
+    font-size: 0.9em;
+    font-weight: 600;
+}
+
+/* Everything on the card except the undo menu opens the journey. */
+.storyline_theme .storyline_milestone_open {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_milestone_open:hover {
+    background: var(--stl-surface-2);
+}
+
+.storyline_milestone_position {
+    flex: 0 0 auto;
+    color: var(--stl-text-dim);
+    font-size: 0.85em;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The "Tool calls: Story Milestone" row: the milestone card already says it. */
+.mes.storyline_milestone_tool_hidden {
+    display: none;
+}
+
+.storyline_ending_card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 12px 0 6px;
+    padding: 8px 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--stl-gold) 45%, transparent);
+    border-radius: var(--stl-radius);
+    background: var(--stl-surface);
+}
+
+.storyline_ending_card.storyline_ending_collapsed {
+    padding: 2px 4px 2px 8px;
+}
+
+.storyline_theme .storyline_ending_line {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--stl-gold);
+    font-weight: 700;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.storyline_ending_full {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: center;
+}
+
+.storyline_ending_star {
+    color: var(--stl-gold);
+    font-size: 1.8em;
+    line-height: 1;
+}
+
+.storyline_ending_title {
+    max-width: 100%;
+    font-size: 1.15em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.storyline_ending_story,
+.storyline_ending_facts {
+    max-width: 100%;
+    color: var(--stl-text-dim);
+    overflow-wrap: anywhere;
+}
+
+.storyline_ending_facts {
+    margin-top: 6px;
+    font-size: 0.92em;
+}
+
+.storyline_ending_found,
+.storyline_journey_endings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    font-size: 0.92em;
+}
+
+.storyline_ending_found .storyline_stars {
+    font-size: 1.3em;
+    line-height: 1.2;
+}
+
+.storyline_ending_actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+    margin-top: 6px;
+}
+
+/* Hub: Journey */
+.storyline_journey_list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 6px;
+}
+
+.storyline_journey_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    min-height: 34px;
+}
+
+.storyline_theme .storyline_journey_jump {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_journey_jump:hover {
+    background: var(--stl-surface-2);
+}
+
+.storyline_journey_where {
+    flex: 0 0 auto;
+    color: var(--stl-text-dim);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+.storyline_journey_hint {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--stl-text-dim);
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.storyline_journey_note {
+    color: color-mix(in srgb, var(--stl-warning) 45%, var(--SmartThemeBodyColor));
+    font-size: 0.85em;
+    font-style: normal;
+}
+
+.storyline_journey_more {
+    padding-left: calc(1.2em + 6px);
+    color: var(--stl-text-dim);
+    font-size: 0.9em;
+}
+
+.storyline_journey_endings {
+    margin-top: 8px;
+}
+
+.storyline_journey_switch {
+    margin-top: 8px;
+    font-size: 0.9em;
+}
+
+/* The message a Journey row jumped to. */
+.mes.storyline_mes_flash {
+    outline: 2px solid var(--SmartThemeQuoteColor);
+    outline-offset: -2px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .storyline_theme .storyline_more_toggle {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .storyline_theme .storyline_more_action,
+    .storyline_theme .storyline_ending_line,
+    .storyline_theme .storyline_journey_jump,
+    .storyline_theme .storyline_milestone_open,
+    .storyline_theme .storyline_release_notice_dismiss,
+    .storyline_theme .storyline_arc_jump,
+    .storyline_theme .storyline_ending_actions .storyline_button,
+    .storyline_journey_switch {
+        min-height: 44px;
+    }
+}
+
+/* Editor: Arc tab */
+.storyline_arc_row {
+    border: 1px solid var(--stl-border-soft);
+    border-radius: 10px;
+    background: var(--stl-surface);
+}
+
+.storyline_theme .storyline_arc_head {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+}
+
+.storyline_theme .storyline_arc_head .menu_button {
+    margin: 0;
+}
+
+.storyline_theme .storyline_row_move:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.storyline_theme .storyline_arc_summary {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_arc_summary:focus-visible {
+    outline: 2px solid var(--stl-accent);
+    outline-offset: 2px;
+}
+
+.storyline_arc_branch {
+    flex: 0 0 auto;
+    padding-left: 8px;
+    color: var(--stl-text-dim);
+}
+
+.storyline_arc_title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storyline_arc_after {
+    flex: 0 0 auto;
+    color: var(--stl-text-dim);
+    font-size: 0.82em;
+}
+
+.storyline_arc_body {
+    padding: 2px 10px 10px;
+    border-top: 1px solid var(--stl-border-soft);
+}
+
+.storyline_arc_triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.storyline_arc_trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_arc_trigger input {
+    margin: 0;
+}
+
+.storyline_arc_stat {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 64px minmax(0, 1fr);
+    gap: 6px;
+}
+
+.storyline_arc_stat .storyline_field_hint,
+.storyline_arc_stat .storyline_integration_slot {
+    grid-column: 1 / -1;
+}
+
+.storyline_arc_extras > summary {
+    padding: 6px 0;
+    color: var(--stl-text-dim);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.storyline_audience_reached {
+    border-style: dashed;
+    border-color: var(--stl-accent);
+    color: var(--stl-accent);
+}
+
+.storyline_theme .storyline_button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.storyline_readiness_error i {
+    color: var(--stl-danger);
+}
+
+@media (max-width: 600px) {
+    /* Title on its own line, the four buttons below it, like an opening. */
+    .storyline_theme .storyline_arc_summary {
+        flex-flow: row wrap;
+        flex-basis: calc(100% - 40px);
+        gap: 0 6px;
+    }
+
+    .storyline_arc_title {
+        flex-basis: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .storyline_arc_after {
+        flex-basis: 100%;
+    }
+
+    .storyline_theme .storyline_arc_head .storyline_row_move_up {
+        margin-left: auto;
+    }
+
+    .storyline_arc_stat {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .storyline_arc_stat > input:not(.storyline_arc_stat_value) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .storyline_theme .storyline_arc_head .menu_button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .storyline_theme .storyline_arc_summary,
+    .storyline_arc_trigger,
+    .storyline_arc_extras > summary {
+        min-height: 44px;
+    }
+}
+
+/* .menu_button của SillyTavern co theo chữ ngắn nhất, nhãn dài bị gãy dòng. */
+.storyline_act_add_scenario,
+.storyline_act_add_milestone,
+.storyline_act_add_ending {
+    white-space: nowrap;
+}
+
+/* Milestones and endings fold away: most stories have none. */
+.storyline_arc_optional[open] > .storyline_card:not(:last-child) {
+    margin-bottom: 12px;
+}
+
+/* Jump bar on top of the Arc tab */
+.storyline_arc_jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.storyline_theme .storyline_arc_jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--stl-border-soft);
+    border-radius: 999px;
+    background: var(--stl-surface);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_arc_jump:hover {
+    border-color: var(--stl-accent);
+}
+
+.storyline_arc_count {
+    color: var(--stl-accent);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Library: news strip above the list */
+.storyline_release_notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--stl-accent-glow);
+    border-radius: var(--stl-radius);
+    background: var(--stl-accent-soft);
+}
+
+.storyline_release_notice_symbol {
+    flex: 0 0 auto;
+    color: var(--stl-accent);
+}
+
+.storyline_release_notice_text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.storyline_release_notice_title {
+    font-weight: 700;
+}
+
+.storyline_theme .storyline_example_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    white-space: nowrap;
+}
+
+.storyline_release_notice .storyline_example_button {
+    margin: 8px 0 0;
+}
+
+.storyline_theme .storyline_release_notice_dismiss {
+    flex: 0 0 auto;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--stl-text-dim);
+    cursor: pointer;
+}
+
+.storyline_theme .storyline_release_notice_dismiss:hover {
+    color: var(--stl-accent);
 }

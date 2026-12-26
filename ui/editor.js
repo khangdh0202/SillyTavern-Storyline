@@ -7,6 +7,9 @@ import { uuidv4 } from '../../../../../scripts/utils.js';
 import { getThumbnailUrl } from '../../../../../script.js';
 import { createDefaultStoryline } from '../storyline/schema.js';
 import { getStoryline, saveStoryline } from '../storyline/storage.js';
+import { isStorylineChat, readChatState } from '../storyline/chat.js';
+import { listStatNames } from '../storyline/world-state-bridge.js';
+import { refreshMilestoneCards } from './milestone-cards.js';
 import { estimateTokens } from '../storyline/characters.js';
 import { loadBookEntries } from '../storyline/lorebooks.js';
 import {
@@ -31,6 +34,8 @@ import {
 import { GENRE_TEMPLATES, appendGenreTemplate } from '../storyline/genres.js';
 import { downloadStorylineJson } from './files.js';
 import { pickCards } from './card-picker.js';
+import { makeSiblingMoveButtons, refreshMoveButtons, requestRefresh, watchTabFit, wrapWithExpandButton } from './editor-controls.js';
+import { initArcEditor } from './editor-milestones.js';
 import { buildChip, makeEl, makeButton, safeBannerDataUrl, upgradeControl } from './util.js';
 import { buildIntegrationNotice, buildIntegrationBadge } from './integration-notice.js';
 import { getIntegrationStatus, describeIntegrationStatus, INTEGRATION_STATES } from '../storyline/integrations.js';
@@ -83,86 +88,9 @@ const LOREBOOK_ROWS = '#storyline_editor_lorebooks > .storyline_lorebook_row';
    never share debounce timers or snapshots (U10). */
 function uiState(root) {
     if (!root.__storylineUi) {
-        root.__storylineUi = { summaryTimer: null, lastFunctionsJson: null, snapshot: null, activateTab: null };
+        root.__storylineUi = { summaryTimer: null, lastFunctionsJson: null, snapshot: null, activateTab: null, tabFit: null, arc: null };
     }
     return root.__storylineUi;
-}
-
-function requestRefresh(root) {
-    root.dispatchEvent(new CustomEvent('storyline-rows-changed', { bubbles: true }));
-}
-
-/* ---------------------------------------------------------------------------
- * Expanded textarea editor.
- * ------------------------------------------------------------------------ */
-
-function wrapWithExpandButton(textarea) {
-    if (textarea.dataset.storylineExpandAttached) return;
-    textarea.dataset.storylineExpandAttached = 'true';
-    const wrapper = document.createElement('div');
-    wrapper.classList.add('storyline_textarea_wrap');
-    textarea.before(wrapper);
-    wrapper.append(textarea);
-    const button = makeButton({
-        icon: 'fa-solid fa-expand',
-        title: tr('Expand editor'),
-        className: 'storyline_expand_button',
-    });
-    button.addEventListener('click', () => openExpandedEditor(textarea));
-    wrapper.append(button);
-}
-
-function findExpandedEditorLabel(textarea) {
-    const cardTitle = textarea.closest('.storyline_card')?.querySelector('.storyline_card_title')?.childNodes;
-    const fieldLabel = textarea.closest('.storyline_field')?.querySelector('.storyline_field_label')?.firstChild?.textContent?.trim();
-    if (fieldLabel) return fieldLabel;
-    if (textarea.closest('.storyline_scenario_row')) return tr('Opening');
-    if (textarea.closest('.storyline_function_row')) return tr('Add-on instruction');
-    if (cardTitle) {
-        const text = Array.from(cardTitle).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(' ').trim();
-        if (text) return text;
-    }
-    return tr('Expanded editor');
-}
-
-async function openExpandedEditor(textarea) {
-    const content = makeEl('div', 'storyline_expanded_editor storyline_theme');
-    const header = makeEl('div', 'storyline_popup_hero');
-    const iconBox = makeEl('div', 'storyline_popup_hero_icon');
-    iconBox.append(makeEl('i', 'fa-solid fa-up-right-and-down-left-from-center fa-fw'));
-    const headerMain = makeEl('div', 'storyline_popup_hero_main');
-    headerMain.append(
-        makeEl('div', 'storyline_popup_hero_title', findExpandedEditorLabel(textarea)),
-        makeEl('div', 'storyline_popup_hero_sub', tr('Expanded editing — Apply copies the text back to the editor.')),
-    );
-    header.append(iconBox, headerMain);
-
-    const big = document.createElement('textarea');
-    big.classList.add('storyline_control', 'storyline_textarea', 'storyline_textarea_expanded');
-    big.value = textarea.value;
-    big.placeholder = textarea.placeholder;
-    /* Keep the source's character cap (U14 — Apply used to bypass it). */
-    if (textarea.maxLength > 0) big.maxLength = textarea.maxLength;
-
-    const counter = makeEl('div', 'storyline_token_counter');
-    const updateCounter = () => {
-        counter.textContent = tr('{chars} characters · ≈ {tokens} tokens', { chars: formatNumber(big.value.length), tokens: formatNumber(estimateTokens(big.value)) });
-    };
-    big.addEventListener('input', updateCounter);
-    updateCounter();
-
-    content.append(header, big, counter);
-    const popup = new Popup(content, POPUP_TYPE.TEXT, '', {
-        okButton: tr('Apply'),
-        cancelButton: tr('Cancel'),
-        wide: true,
-        large: true,
-        allowVerticalScrolling: true,
-    });
-    const result = await popup.show();
-    if (result !== POPUP_RESULT.AFFIRMATIVE) return;
-    textarea.value = textarea.maxLength > 0 ? big.value.slice(0, textarea.maxLength) : big.value;
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /* ---------------------------------------------------------------------------
@@ -555,48 +483,6 @@ function wireFunctionsSubview(root, state) {
 }
 
 /* ---------------------------------------------------------------------------
- * Reorderable rows: an up/down pair. The row keeps keyboard focus on the
- * button that moved it, so it can be walked several steps in a row.
- * ------------------------------------------------------------------------ */
-
-function makeMoveButtons(row) {
-    const build = (direction) => makeButton({
-        icon: direction < 0 ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down',
-        title: direction < 0 ? tr('Move up') : tr('Move down'),
-        className: `menu_button menu_button_icon interactable storyline_row_move ${direction < 0 ? 'storyline_row_move_up' : 'storyline_row_move_down'}`,
-    });
-    const up = build(-1);
-    const down = build(1);
-    up.addEventListener('click', () => {
-        const previous = row.previousElementSibling;
-        if (!previous) return;
-        previous.before(row);
-        refreshMoveButtons(row.parentElement);
-        requestRefresh(row);
-        (up.classList.contains('storyline_invisible') ? down : up).focus();
-    });
-    down.addEventListener('click', () => {
-        const next = row.nextElementSibling;
-        if (!next) return;
-        next.after(row);
-        refreshMoveButtons(row.parentElement);
-        requestRefresh(row);
-        (down.classList.contains('storyline_invisible') ? up : down).focus();
-    });
-    return [up, down];
-}
-
-/* First row has no "up", last row has no "down". */
-function refreshMoveButtons(list) {
-    if (!list) return;
-    const rows = Array.from(list.children).filter((child) => child.querySelector('.storyline_row_move'));
-    rows.forEach((row, index) => {
-        row.querySelector('.storyline_row_move_up')?.classList.toggle('storyline_invisible', index === 0);
-        row.querySelector('.storyline_row_move_down')?.classList.toggle('storyline_invisible', index === rows.length - 1);
-    });
-}
-
-/* ---------------------------------------------------------------------------
  * Openings (scenarios).
  * ------------------------------------------------------------------------ */
 
@@ -610,7 +496,7 @@ function buildScenarioRow(scenario) {
     title.placeholder = tr('Opening title (e.g. "The lamp goes dark")');
     title.maxLength = 200;
     title.value = scenario.title ?? '';
-    const [up, down] = makeMoveButtons(row);
+    const [up, down] = makeSiblingMoveButtons(row);
     const duplicate = makeButton({ icon: 'fa-solid fa-copy', title: tr('Duplicate opening'), className: 'menu_button menu_button_icon interactable storyline_row_duplicate' });
     const remove = makeButton({ icon: 'fa-solid fa-trash-can', title: tr('Remove opening'), className: 'menu_button menu_button_icon interactable storyline_row_remove' });
     header.append(index, title, up, down, duplicate, remove);
@@ -722,7 +608,7 @@ function buildCastRow(link) {
     const remove = makeButton({ icon: 'fa-solid fa-trash-can', title: tr('Remove {name} from the cast', { name: displayName }), className: 'menu_button menu_button_icon interactable storyline_row_remove' });
     /* Order is priority: when the character budget runs short the planner
        keeps the cards higher in this list. */
-    const [up, down] = makeMoveButtons(row);
+    const [up, down] = makeSiblingMoveButtons(row);
     main.append(avatarBox, text, always, full, up, down, expand, remove);
 
     const details = makeEl('div', 'storyline_cast_details storyline_hidden');
@@ -1041,9 +927,10 @@ function computeReadiness(root) {
     if (!value('storyline_editor_plot_summary')) add('info', tr('No pitch — the Library and Start screen will show only the title.'), 'story', 'storyline_editor_plot_summary');
 
     const openings = Array.from(root.querySelectorAll(`${SCENARIO_ROWS} .storyline_scenario_row_content`));
-    if (!openings.length) add('info', tr('No opening — sessions start blank and the player writes first.'), 'openings');
-    else if (openings.some((textarea) => !textarea.value.trim())) add('warn', tr('An opening has no text — empty openings are skipped.'), 'openings');
-    else add('ok', openings.length === 1 ? tr('1 opening ready.') : tr('{n} openings ready.', { n: openings.length }), 'openings');
+    if (!openings.length) add('info', tr('No opening — sessions start blank and the player writes first.'), 'arc');
+    else if (openings.some((textarea) => !textarea.value.trim())) add('warn', tr('An opening has no text — empty openings are skipped.'), 'arc');
+    else add('ok', openings.length === 1 ? tr('1 opening ready.') : tr('{n} openings ready.', { n: openings.length }), 'arc');
+    items.push(...uiState(root).arc.getReadiness());
 
     const castRows = Array.from(root.querySelectorAll(CAST_ROWS));
     const missing = castRows.filter((row) => row.classList.contains('storyline_cast_row_missing'));
@@ -1063,7 +950,8 @@ function computeReadiness(root) {
 
     const { entries } = readFunctionsState(root);
     for (const def of BUILT_IN_FUNCTIONS) {
-        if (!entries[def.id]) continue;
+        /* Mặc định tắt thì truyện chạy đủ mà không cần nó: không phải thứ phải sửa. */
+        if (!entries[def.id] || entries[def.id].mode === FUNCTION_MODES.DEFAULT_OFF) continue;
         const integration = getIntegrationStatus(def.id);
         if (integration.state !== INTEGRATION_STATES.NONE && integration.state !== INTEGRATION_STATES.READY) {
             const params = { name: tr(def.name), status: describeIntegrationStatus(integration) };
@@ -1090,27 +978,26 @@ function renderReadiness(root) {
     const container = root.querySelector('#storyline_readiness');
     if (!container) return;
     const items = computeReadiness(root);
-    const order = { warn: 0, info: 1, ok: 2 };
+    const order = { error: 0, warn: 1, info: 2, ok: 3 };
     items.sort((a, b) => order[a.level] - order[b.level]);
-    const icons = { warn: 'fa-solid fa-triangle-exclamation', info: 'fa-solid fa-circle-info', ok: 'fa-solid fa-circle-check' };
+    const icons = { error: 'fa-solid fa-circle-xmark', warn: 'fa-solid fa-triangle-exclamation', info: 'fa-solid fa-circle-info', ok: 'fa-solid fa-circle-check' };
     container.replaceChildren(...items.map((item) => {
         const row = makeButton({ icon: icons[item.level], label: item.text, className: `storyline_readiness_item storyline_readiness_${item.level}` });
         row.title = tr('Go to this setting');
         row.addEventListener('click', () => {
             uiState(root).activateTab?.(item.tab);
-            if (item.focusId) {
-                const field = root.querySelector(`#${CSS.escape(item.focusId)}`);
-                field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                field?.focus({ preventScroll: true });
-            }
+            const field = item.openTarget?.() ?? (item.focusId ? root.querySelector(`#${CSS.escape(item.focusId)}`) : null);
+            field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            field?.focus({ preventScroll: true });
         });
         return row;
     }));
-    const warnings = items.filter((item) => item.level === 'warn').length;
+    const warnings = items.filter((item) => item.level === 'error' || item.level === 'warn').length;
     const badge = root.querySelector('#storyline_check_badge');
     if (badge) {
         badge.textContent = String(warnings);
         badge.classList.toggle('storyline_hidden', warnings === 0);
+        uiState(root).tabFit.measure();
     }
 }
 
@@ -1134,6 +1021,7 @@ function refreshSummaryNow(root) {
         ui.summaryTimer = null;
     }
     renumberScenarios(root);
+    ui.arc.refresh();
     refreshCastMeta(root);
     refreshLorebookMeta(root);
     updateTokenCounters(root);
@@ -1180,9 +1068,13 @@ function wireTabs(root) {
         if (target === 'check') refreshSummaryNow(root);
     };
     uiState(root).activateTab = activate;
+    uiState(root).tabFit = watchTabFit(root.querySelector('.storyline_tabs'));
     const tabList = Array.from(tabs);
     for (const tab of tabList) {
-        upgradeControl(tab, { role: 'tab', label: tab.textContent.trim() });
+        const label = tab.textContent.trim();
+        upgradeControl(tab, { role: 'tab', label });
+        /* Hàng tab chật thì chỉ còn icon. */
+        tab.title = label;
         tab.addEventListener('click', () => activate(tab.dataset.tab));
         /* Arrow-key navigation between tabs (WAI-ARIA tabs pattern). */
         tab.addEventListener('keydown', (event) => {
@@ -1230,6 +1122,8 @@ function collectStoryline(root, storyline) {
         title: row.querySelector('.storyline_scenario_row_title').value.trim() || 'Opening',
         content: row.querySelector('.storyline_scenario_row_content').value,
     }));
+
+    Object.assign(collected, uiState(root).arc.collect());
 
     collected.characters = Array.from(root.querySelectorAll(CAST_ROWS))
         .map((row) => {
@@ -1460,6 +1354,22 @@ async function openStorylineEditorInner(storylineId, { onSaved, claimId } = {}) 
         for (const row of root.querySelectorAll(CAST_ROWS)) {
             row.classList.toggle('storyline_hidden', !!term && !String(row.dataset.search ?? '').includes(term));
         }
+    });
+
+    /* Milestones and endings */
+    uiState(root).arc = initArcEditor(root, storyline, {
+        countOpenings: () => root.querySelectorAll(SCENARIO_ROWS).length,
+        getCastNames: () => Array.from(root.querySelectorAll(CAST_ROWS), (row) => row.dataset.name),
+        fillIntegrationSlot: (slot) => renderIntegrationSlot(root, slot),
+        isAddOnOn: (functionId) => {
+            const entry = readFunctionsState(root).entries[functionId];
+            return !!entry && entry.mode !== FUNCTION_MODES.DEFAULT_OFF;
+        },
+        openAddOns: () => {
+            root.querySelector('#storyline_details_functions').open = true;
+            return root.querySelector('#storyline_open_functions');
+        },
+        getStatNames: (character) => listStatNames(character, { includesOpenChat: isStorylineChat() && readChatState()?.storylineId === storyline.id }),
     });
 
     /* Player card default */
@@ -1701,6 +1611,7 @@ async function openStorylineEditorInner(storylineId, { onSaved, claimId } = {}) 
         root.querySelector('#storyline_detail_modified').textContent = formatTimestamp(saved.metadata?.modified);
         toastr.success(tr('Storyline "{title}" saved.', { title: saved.title }), 'Storyline');
         afterSave(saved);
+        refreshMilestoneCards();
         return true;
     };
 
@@ -1767,6 +1678,7 @@ async function openStorylineEditorInner(storylineId, { onSaved, claimId } = {}) 
     } finally {
         document.removeEventListener('keydown', onKeydown, true);
         window.removeEventListener('beforeunload', onBeforeUnload);
+        ui.tabFit.stop();
         if (ui.summaryTimer) clearTimeout(ui.summaryTimer);
         if (saveFlashTimer) clearTimeout(saveFlashTimer);
     }

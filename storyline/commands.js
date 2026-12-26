@@ -3,12 +3,13 @@ import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../../../../.
 import { getContext } from '../../../../../scripts/st-context.js';
 import { PERSPECTIVE_LABELS } from './constants.js';
 import { isStorylineChat, getChatSettings, setChatSettings, readChatState, startStorylineChat, attachStorylineToCurrentChat, detachStorylineFromCurrentChat } from './chat.js';
-import { getStorylines, getStoryline } from './storage.js';
+import { getStorylines, getStoryline, getSeenEndings } from './storage.js';
 import { buildStorylineContext, lastBuildInfo, getPromptWindowTokens } from './context.js';
 import { openStorylineManager, updateTopBarEntry, applyUiLanguage } from '../ui/manager.js';
 import { refreshChatSettingsButton } from '../ui/chat-settings.js';
 import { getStorylineData, STORYLINE_DATA_VARIABLE } from './data.js';
-import { seedCastStatesForActiveChat } from './world-state-bridge.js';
+import { seedCastStatesForActiveChat, readStat } from './world-state-bridge.js';
+import { STAT_SYMBOLS, getSymbol } from './milestones.js';
 import { makeEl, buildChip, makeButton } from '../ui/util.js';
 import { estimateTokens } from './characters.js';
 import { tr, formatNumber } from './i18n.js';
@@ -162,6 +163,39 @@ function buildBlockDetails(title, tokens, text) {
     return details;
 }
 
+function describeStatCondition({ character, name, op, value }) {
+    const reading = readStat(character, name);
+    return `${character} · ${name} ${STAT_SYMBOLS[op] ?? '?'} ${value ?? '?'} (${reading.ok ? reading.value : reading.reason})`;
+}
+
+/* Chỗ DUY NHẤT được phép hiện nội dung chưa tới, nên phải bấm mở mới thấy. */
+function buildMilestoneCard(storyline, journey) {
+    const card = makeEl('div', 'storyline_debug_card');
+    card.append(makeEl('div', 'storyline_settings_label', tr('Milestones and endings')));
+    card.append(buildDebugGrid([
+        [tr('Reached'), tr('{n} of {total}', { n: journey.reached.length, total: journey.entries.length })],
+        [tr('Endings found'), tr('{n} of {total}', { n: getSeenEndings(storyline).length, total: storyline.endings.length })],
+        [tr('Messages since the last milestone'), String(journey.messagesSinceMark)],
+    ]));
+
+    const details = makeEl('details', 'storyline_popup_details');
+    details.append(makeEl('summary', '', tr('Show spoilers')));
+    details.append(buildDebugGrid(journey.entries.map((entry) => {
+        const { title, moment, stat, truth } = entry.definition;
+        const status = [
+            entry.status,
+            entry.mark && `msg #${entry.mark.messageIndex} (${entry.mark.source})`,
+            entry.withdrawn && 'withdrawn',
+        ].filter(Boolean).join(' · ');
+        return [
+            `${getSymbol(entry)} ${entry.code} ${title}`,
+            [status, stat ? describeStatCondition(stat) : moment, truth].filter(Boolean).join(' — '),
+        ];
+    })));
+    card.append(details);
+    return card;
+}
+
 export async function showDebugInfo() {
     const build = await buildStorylineContext({ type: 'normal' });
     const content = makeEl('div', 'storyline_debug_content storyline_theme');
@@ -225,6 +259,8 @@ export async function showDebugInfo() {
     const tail = build.messages[build.messages.length - 1]?.content ?? '';
     blocksCard.append(buildBlockDetails(tr('Output rules (end of prompt)'), estimateTokens(tail), tail));
     content.append(blocksCard);
+
+    if (info.journey) content.append(buildMilestoneCard(build.storyline, info.journey));
 
     /* Integrations: only what is installed; the rest in one line. */
     const rows = [

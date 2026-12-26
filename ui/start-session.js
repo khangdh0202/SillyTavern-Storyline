@@ -10,7 +10,8 @@ import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../../../scripts/popup.js
 import { getContext } from '../../../../../scripts/st-context.js';
 import { getThumbnailUrl } from '../../../../../script.js';
 import { HOST_CARD_PREFIX, BUILT_IN_FUNCTIONS, FUNCTION_MODES } from '../storyline/constants.js';
-import { isApiOffline, isFunctionCallingAvailable } from '../storyline/functions.js';
+import { describePausedTools, isApiOffline, isFunctionCallingAvailable } from '../storyline/functions.js';
+import { buildArcOverview } from './ending-stars.js';
 import { makeEl, buildChip, makeButton, safeBannerDataUrl, openApiConnectionsPanel, openAiResponseConfigPanel } from './util.js';
 import { tr } from '../storyline/i18n.js';
 
@@ -80,6 +81,8 @@ export async function pickSessionStart(storyline) {
     if (storyline.category) heroChips.append(buildChip({ icon: 'fa-solid fa-bookmark', label: storyline.category, tone: 'accent' }));
     if (storyline.characters?.length) heroChips.append(buildChip({ icon: 'fa-solid fa-users', label: tr('{n} cast', { n: storyline.characters.length }) }));
     if (heroChips.childElementCount) heroMain.append(heroChips);
+    const overview = buildArcOverview(storyline);
+    if (overview) heroMain.append(overview);
     const pitch = String(storyline.plotSummary ?? '').trim();
     if (pitch) heroMain.append(makeEl('div', 'storyline_start_pitch', pitch));
     hero.append(banner, heroMain);
@@ -125,7 +128,7 @@ export async function pickSessionStart(storyline) {
             });
             fcWarn.append(
                 makeEl('i', 'fa-solid fa-triangle-exclamation fa-fw'),
-                makeEl('span', '', tr('Model does not support function calling — tool add-ons will be paused until enabled in AI Response Configuration.')),
+                makeEl('span', '', describePausedTools(tr('Model does not support function calling — tool add-ons will be paused until enabled in AI Response Configuration.'), storyline)),
                 configBtn,
             );
             content.append(fcWarn);

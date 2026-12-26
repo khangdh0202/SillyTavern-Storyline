@@ -39,6 +39,9 @@ export default {
     'Reset filters': 'Xoá bộ lọc',
     'Play the example story': 'Chơi truyện mẫu',
     'Could not load the example story: {message}': 'Không tải được truyện mẫu: {message}',
+    'New: secrets the AI can\'t spoil': 'Mới: bí mật mà AI không lỡ miệng được',
+    'The storyteller learns each secret only when you get there.': 'Người kể chuyện chỉ biết từng bí mật khi bạn chơi tới đó.',
+    'Dismiss': 'Ẩn đi',
     'Create a storyline': 'Tạo Storyline',
     'Import JSON': 'Nhập JSON',
     'Imported storyline "{title}".': 'Đã nhập Storyline "{title}".',
@@ -203,4 +206,10 @@ export default {
     'Simple UI mode — click to show Advanced controls': 'Giao diện Đơn giản — bấm để hiện tuỳ chỉnh Nâng cao',
     'Open Story Library': 'Mở Thư viện truyện',
     'Story Hub': 'Story Hub',
+
+    /* /storyline debug: milestones */
+    'Milestones and endings': 'Cột mốc và kết cục',
+    'Reached': 'Đã tới',
+    'Messages since the last milestone': 'Số tin từ cột mốc gần nhất',
+    'Show spoilers': 'Hiện cả phần chưa lộ',
 };

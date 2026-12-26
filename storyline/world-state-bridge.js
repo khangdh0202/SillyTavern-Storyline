@@ -3,8 +3,9 @@ import { getActiveFunctionsForChat } from './functions.js';
 import { estimateTokens, truncateToTokenBudget } from './tokens.js';
 import { readChatState, isStorylineChat } from './chat.js';
 import { getStoryline } from './storage.js';
+import { isSameStatName } from './milestones.js';
 
-const WORLD_STATE_FUNCTION_ID = 'world_state';
+export const WORLD_STATE_FUNCTION_ID = 'world_state';
 const MAX_ALWAYS_INJECT_ENTITIES = 6;
 /* Compact per-entity lines for sheets that exist but are NOT injected:
    the model reads any of them on demand with state_get. */
@@ -180,6 +181,67 @@ async function safeCallAsync(label, fn) {
     }
 }
 
+/* Giá trị số hiệu lực của một chỉ số: ưu tiên số Character State đã cộng sẵn
+   (base + mod + hiệu ứng) để khớp với sheet người chơi nhìn thấy. */
+function getEffectiveStat(effective, name, stat) {
+    const provided = effective ? Number(effective[name]) : NaN;
+    return Number.isFinite(provided) ? provided : Number(stat.base ?? 0) + Number(stat.mod ?? 0);
+}
+
+/* `type` quyết định: Character State ghi `mod: 0` cho cả chỉ số chữ và có / không,
+   nên có `mod` KHÔNG có nghĩa là số. Bảng cũ chưa có `type` thì nhìn giá trị. */
+function isNumberStat(stat) {
+    return stat?.type ? String(stat.type).toLowerCase() === 'number' : typeof (stat?.base ?? stat?.mod) === 'number';
+}
+
+/* Tên các chỉ số dạng số của một nhân vật, để gợi ý trong Editor: lấy từ thẻ,
+   thêm bảng của chat đang mở khi chat đó đúng là truyện này. Rỗng = không biết,
+   KHÔNG phải "không có chỉ số nào". */
+export function listStatNames(characterName, { includesOpenChat }) {
+    const api = getApi();
+    const resolved = resolveName(characterName);
+    if (!api || !resolved) return [];
+
+    const sheets = [];
+    const card = resolved.isUser ? null : globalThis.SillyTavern?.getContext?.()?.characters?.find(({ avatar }) => avatar === resolved.avatar);
+    if (card && typeof api.getStartingStateForCharacter === 'function') {
+        sheets.push(safeCall(`starting state ${characterName}`, () => api.getStartingStateForCharacter(card)).value);
+    }
+    if (includesOpenChat && typeof api.integration?.stateGet === 'function') {
+        sheets.push(safeCall(`state ${characterName}`, () => api.integration.stateGet(characterName)).value?.state);
+    }
+    const names = sheets.flatMap((sheet) => Object.entries(sheet?.stats ?? {}).filter(([, stat]) => isNumberStat(stat)).map(([name]) => name));
+    return [...new Set(names)];
+}
+
+/* Đọc một chỉ số số học theo tên nhân vật + tên chỉ số. Không đọc được là
+   chuyện bình thường (chưa cài, chưa có sheet...) nên trả lý do, KHÔNG log. */
+export function readStat(characterName, statName) {
+    const api = getApi();
+    if (typeof api?.integration?.stateGet !== 'function') return { ok: false, reason: 'Character State is not available' };
+    const probe = safeCall(`stat ${characterName}.${statName}`, () => api.integration.stateGet(characterName));
+    if (!probe.ok || !probe.value?.ok) return { ok: false, reason: `no sheet for "${characterName}"` };
+
+    const { state, effective } = probe.value;
+    const stats = state?.stats ?? {};
+    const key = Object.hasOwn(stats, statName) ? statName : Object.keys(stats).find((name) => isSameStatName(name, statName));
+    if (key === undefined) return { ok: false, reason: `"${characterName}" has no stat "${statName}"` };
+    const stat = stats[key];
+    if (!isNumberStat(stat)) return { ok: false, reason: `"${statName}" is not a number` };
+    return { ok: true, value: getEffectiveStat(effective, key, stat) };
+}
+
+/* Nghe Character State đổi chỉ số. Gọi lại bao nhiêu lần cũng được: extension
+   đó có thể nạp SAU Storyline, và mỗi API chỉ được đăng ký một lần. */
+let watchedApi = null;
+
+export function watchStateUpdates(handler) {
+    const api = getApi();
+    if (!api || api === watchedApi || typeof api.events?.on !== 'function') return;
+    watchedApi = api;
+    api.events.on('state.updated', handler);
+}
+
 function resolveLinkEntity(api, link) {
     const candidates = [];
     if (link.stateEntityKey) candidates.push(String(link.stateEntityKey).trim());
@@ -202,18 +264,14 @@ function renderStateLines(state) {
     const stats = state?.stats && typeof state.stats === 'object' ? state.stats : {};
     for (const [name, stat] of Object.entries(stats)) {
         if (!stat || typeof stat !== 'object') continue;
-        const type = String(stat.type ?? '').toLowerCase();
-        if (type === 'boolean' || typeof stat.base === 'boolean') {
+        if (String(stat.type ?? '').toLowerCase() === 'boolean' || typeof stat.base === 'boolean') {
             lines.push(`${name}: ${stat.base ? 'yes' : 'no'}`);
             continue;
         }
-        if (type === 'number' || (typeof stat.base === 'number' || typeof stat.mod === 'number')) {
+        if (isNumberStat(stat)) {
             /* Prefer the CS-provided effective value (base + mod + active
                effect deltas) so the prompt matches the Character State sheet. */
-            const provided = state.effective ? Number(state.effective[name]) : NaN;
-            const effective = Number.isFinite(provided)
-                ? provided
-                : Number(stat.base ?? 0) + Number(stat.mod ?? 0);
+            const effective = getEffectiveStat(state.effective, name, stat);
             const max = Number(stat.max);
             const min = Number(stat.min);
             let range = '';

@@ -4,11 +4,14 @@ import { initGenerationHooks } from './storyline/generation.js';
 import { relabelNarrativeMessage, stampPlayerMessage, isStorylineChat } from './storyline/chat.js';
 import { registerSlashCommands } from './storyline/commands.js';
 import { registerStorylineTools } from './storyline/functions.js';
+import { initMilestoneTracker } from './storyline/milestone-tracker.js';
 import { seedCastStatesForActiveChat } from './storyline/world-state-bridge.js';
 import { invalidateCardCache } from './storyline/characters.js';
 import { invalidateStorylineDataCache } from './storyline/data.js';
 import { invalidateLorebookCache } from './storyline/lorebooks.js';
-import { initChatSettingsButton, refreshChatSettingsButton } from './ui/chat-settings.js';
+import { HUB_BLOCKS, initChatSettingsButton, openChatSettingsPopup, refreshChatSettingsButton, startSessionFromChat } from './ui/chat-settings.js';
+import { initMilestoneCards } from './ui/milestone-cards.js';
+import { MILESTONES_CHANGED_EVENT } from './storyline/constants.js';
 import { hasFakeToolTranscript } from './storyline/context.js';
 import { tr } from './storyline/i18n.js';
 import { addWandMenuEntry, addTopBarEntry, addExtensionsDrawer } from './ui/manager.js';
@@ -22,6 +25,11 @@ jQuery(() => {
         addExtensionsDrawer();
         registerSlashCommands();
         registerStorylineTools();
+        initMilestoneTracker();
+        initMilestoneCards({
+            onPlayAgain: startSessionFromChat,
+            onOpenJourney: () => openChatSettingsPopup({ focus: HUB_BLOCKS.JOURNEY }),
+        });
 
         console.log('[Storyline] Initialized: generation hooks, chat settings button, UI entries, slash commands');
 
@@ -77,6 +85,8 @@ jQuery(() => {
             }
         });
         eventSource.on(event_types.GENERATION_ENDED, refreshChatSettingsButton);
+        /* Cột mốc vừa tới / rút lại: khối Journey của Hub đang mở vẽ lại. */
+        eventSource.on(MILESTONES_CHANGED_EVENT, refreshChatSettingsButton);
         /* W5-2: message deletion and swipes can change the chat-local NPC
            data — drop that cache and refresh the badge / open hub. Card
            caches are NOT touched (v0.2.0 P3): messages never change cards,

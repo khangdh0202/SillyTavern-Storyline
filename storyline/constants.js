@@ -44,6 +44,31 @@ export const LOREBOOK_TOKENS_DEFAULT = 2000;
 export const MAX_SCENARIOS = 50;
 export const MAX_CHARACTERS = 100;
 
+/* Cột mốc & kết cục. Mọi số ở đây là BẢN TẠM, chỉnh sau playtest.
+   Độ dài tính bằng ký tự. */
+export const MILESTONE_LIMITS = {
+    perStory: 30, // cột mốc + kết cục
+    title: 200,
+    statName: 200,
+    moment: 300,
+    clues: 600,
+    truth: 2000,
+    hint: 300,
+    openInPrompt: 6,
+    endingsKeptInPrompt: 2, // nằm trong openInPrompt, chừa cho kết cục đang mở
+    truthsKeptOnOverflow: 3,
+    messagesBeforeNudge: 24,
+};
+/* Nơi DUY NHẤT lưu dấu "đã tới": message.extra[MILESTONE_EXTRA_KEY]. */
+export const MILESTONE_EXTRA_KEY = 'storyline_milestone';
+export const MILESTONE_TOOL_NAME = 'story_milestone';
+/* Phát trên eventSource của SillyTavern mỗi khi một dấu được ghi hoặc gỡ. */
+export const MILESTONES_CHANGED_EVENT = 'storyline_milestones_changed';
+
+/* Tin mới đang hiện trên đầu Library. Có tin khác thì ĐỔI mã này, người đã đọc
+   tin cũ sẽ thấy lại dải tin. */
+export const RELEASE_NOTICE_ID = 'milestones';
+
 export const HOST_CARD_PREFIX = 'storyline-host-';
 
 export const DEFAULT_CHAT_SETTINGS = {

@@ -15,7 +15,7 @@ import {
 } from '../storyline/chat.js';
 import { resolvePlayer } from '../storyline/player.js';
 import { getStoryline } from '../storyline/storage.js';
-import { getActiveFunctionsForChat, getUsableFunctionsForChat, isFunctionCallingAvailable, isApiOffline, isFunctionPaused } from '../storyline/functions.js';
+import { describePausedTools, getActiveFunctionsForChat, getUsableFunctionsForChat, isFunctionCallingAvailable, isApiOffline, isFunctionPaused } from '../storyline/functions.js';
 import { getIntegrationStatus, describeIntegrationStatus, getIntegrationAction, INTEGRATION_STATES } from '../storyline/integrations.js';
 import { buildIntegrationNotice, buildIntegrationBadge } from './integration-notice.js';
 import { estimateTokens } from '../storyline/characters.js';
@@ -23,10 +23,13 @@ import { buildStorylineContext, lastBuildInfo } from '../storyline/context.js';
 import { listNpcs, deleteNpc } from '../storyline/data.js';
 import { isWorldStateAvailable, isWorldStateFunctionActive, resolveName, ensureCastMemberState } from '../storyline/world-state-bridge.js';
 import { openStorylineEditor } from './editor.js';
+import { renderJourney } from './journey.js';
+import { refreshMilestoneCards } from './milestone-cards.js';
 import { pickPlayerCard } from './player-picker.js';
 import {
     makeEl,
     formatRelativeTime,
+    getScrollBehavior,
     buildChip,
     buildEmptyState,
     makeButton,
@@ -53,9 +56,18 @@ let hubTab = HUB_DEFAULT_TAB;
 let healthPanelForcedOpen = false;
 let hubActivateTab = null;
 
+/* Khối của tab Session mà nơi khác mở thẳng tới được. */
+export const HUB_BLOCKS = { HEALTH: '#storyline_hub_health_card', JOURNEY: '#storyline_hub_journey' };
+
 /* ---------------------------------------------------------------------------
  * Unified Session Health Evaluator (traffic-light dot: ok / warn / error / idle)
  * ------------------------------------------------------------------------ */
+
+/* Có add-on ĐANG BẬT cần gọi tool mà model không gọi được. Add-on đang tắt thì
+   không có gì để báo. */
+function hasPausedToolAddon(storyline, chatState) {
+    return !isFunctionCallingAvailable() && getUsableFunctionsForChat(storyline, chatState).some(({ def }) => !def.contextOnly);
+}
 
 export function evaluateSessionHealth(storyline, chatState) {
     if (!storyline || !chatState) {
@@ -71,7 +83,6 @@ export function evaluateSessionHealth(storyline, chatState) {
     const offline = isApiOffline();
     const activeFunctions = getActiveFunctionsForChat(storyline, chatState);
     const usableFunctions = getUsableFunctionsForChat(storyline, chatState);
-    const fcAvailable = isFunctionCallingAvailable();
 
     if (offline) {
         items.push({
@@ -108,22 +119,19 @@ export function evaluateSessionHealth(storyline, chatState) {
         });
     }
 
-    if (!offline && usableFunctions.length > 0 && !fcAvailable) {
-        const hasToolAddon = usableFunctions.some(({ def }) => !def.contextOnly);
-        if (hasToolAddon) {
-            items.push({
-                level: 'warn',
-                text: tr('Current model does not support function calling — tool add-ons are paused.'),
-                action: {
-                    icon: 'fa-solid fa-sliders',
-                    label: tr('Open AI Response Config'),
-                    run: () => {
-                        hubPopup?.complete(POPUP_RESULT.CANCELLED);
-                        openAiResponseConfigPanel();
-                    },
+    if (!offline && hasPausedToolAddon(storyline, chatState)) {
+        items.push({
+            level: 'warn',
+            text: describePausedTools(tr('Current model does not support function calling — tool add-ons are paused.'), storyline),
+            action: {
+                icon: 'fa-solid fa-sliders',
+                label: tr('Open AI Response Config'),
+                run: () => {
+                    hubPopup?.complete(POPUP_RESULT.CANCELLED);
+                    openAiResponseConfigPanel();
                 },
-            });
-        }
+            },
+        });
     }
 
     const info = lastBuildInfo;
@@ -203,13 +211,13 @@ function buildChatSettingsButton() {
     dot.setAttribute('aria-label', tr('Session health — click to inspect'));
     dot.addEventListener('click', (event) => {
         event.stopPropagation();
-        openChatSettingsPopup({ focusHealth: true });
+        openChatSettingsPopup({ focus: HUB_BLOCKS.HEALTH });
     });
     dot.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             event.stopPropagation();
-            openChatSettingsPopup({ focusHealth: true });
+            openChatSettingsPopup({ focus: HUB_BLOCKS.HEALTH });
         }
     });
     const icon = makeEl('i', 'fa-solid fa-book-open storyline_sendform_icon');
@@ -259,11 +267,14 @@ export function refreshChatSettingsButton() {
     chatSettingsButton.style.display = active ? '' : 'none';
     document.body.classList.toggle('storyline-active', active);
     updateChatSettingsBadge();
+    /* Gắn / gỡ / xoá truyện của chat này đều đi qua đây. */
+    refreshMilestoneCards();
     if (hubRoot?.isConnected) {
         if (active) {
             /* Live refresh path (MESSAGE_RECEIVED/GENERATION_ENDED): only the
-               hero chips, health dot and stat cards — not the whole dashboard. */
-            renderHub({ hero: true, health: true, stats: true });
+               hero chips, health dot, journey and stat cards — not the whole
+               dashboard. */
+            renderHub({ hero: true, health: true, journey: true, stats: true });
         } else {
             hubPopup?.complete(POPUP_RESULT.CANCELLED);
         }
@@ -286,12 +297,11 @@ function updateChatSettingsBadge() {
         dot.title = `${health.label} — ${health.summary}`;
     }
 
-    /* v0.2.0: the badge counts recorded NPCs only when there are some — a
-       permanent "0" meant nothing to stories without the name generator. */
+    /* The badge counts recorded NPCs only when there are some — a permanent
+       "0" meant nothing to stories without the name generator. */
     const badge = button.querySelector('.storyline_sendform_badge');
     if (badge) {
         badge.textContent = String(npcs.length);
-        badge.classList.toggle('storyline_sf_zero', npcs.length === 0);
         badge.classList.toggle('storyline_hidden', !active || npcs.length === 0);
     }
     button.classList.toggle('storyline_sf_warn', health.status === 'warn' || health.status === 'error');
@@ -447,6 +457,18 @@ function renderStats(root, storyline) {
         .catch((error) => console.warn('[Storyline] Budget bar failed:', error));
 }
 
+/* Mở màn Start session rồi vào phiên mới. Dùng cho nút New session của Hub và
+   Play again trên thẻ kết cục. */
+export async function startSessionFromChat(storylineId) {
+    if (!(await startStorylineChat(storylineId))) return;
+    refreshChatSettingsButton();
+    /* Top-bar chip is stale for programmatic flows (CHAT_CHANGED fires
+       before the chat metadata exists) — refresh via the manager
+       module, dynamic import avoids the chat-settings↔manager cycle. */
+    const { updateTopBarEntry } = await import('./manager.js');
+    updateTopBarEntry();
+}
+
 function renderActions(root, storyline) {
     const container = root.querySelector('#storyline_hub_actions');
     if (!container) return;
@@ -482,14 +504,7 @@ function renderActions(root, storyline) {
             POPUP_TYPE.CONFIRM,
         );
         if (confirmed !== POPUP_RESULT.AFFIRMATIVE) return;
-        if (await startStorylineChat(storyline.id)) {
-            refreshChatSettingsButton();
-            /* Top-bar chip is stale for programmatic flows (CHAT_CHANGED fires
-               before the chat metadata exists) — refresh via the manager
-               module, dynamic import avoids the chat-settings↔manager cycle. */
-            const { updateTopBarEntry } = await import('./manager.js');
-            updateTopBarEntry();
-        }
+        await startSessionFromChat(storyline.id);
     }));
 
     /* Detach lives on the Advanced tab (v0.3.0): next to "New session" it
@@ -846,7 +861,9 @@ function renderCast(root, storyline) {
         });
         if (picked === null) return;
         setChatSettings({ userCardMode: picked ? 'card' : 'persona', userCardAvatar: picked });
-        renderHub({ hero: true, cast: true });
+        /* Tên người chơi nằm trong gợi ý, tên cột mốc và thẻ trong chat. */
+        renderHub({ hero: true, journey: true, cast: true });
+        refreshMilestoneCards();
     }));
     playerRow.append(playerAvatarBox, playerInfo, changePlayer);
     container.append(playerRow);
@@ -961,6 +978,14 @@ function renderFunctions(root, storyline, chatState) {
         nameLine.append(info);
         label.append(nameLine, description);
 
+        const notice = buildIntegrationNotice(builtIn.id, { onChanged: () => renderHub({ hero: true, health: true, functions: true }) });
+        if (notice) label.append(notice);
+        /* Add-on đang tắt thì nhãn cạnh tên đã đủ, không báo động. */
+        const showTrouble = (on) => {
+            notice?.classList.toggle('storyline_hidden', !on);
+            row.classList.toggle('storyline_function_toggle_row_blocked', on && (!!notice || isFunctionPaused(builtIn)));
+        };
+
         const isRequired = entry.mode === 'required';
         const isActive = isRequired || activeFunctions.some((active) => active.def.id === builtIn.id);
         const paused = isFunctionPaused(builtIn);
@@ -994,10 +1019,12 @@ function renderFunctions(root, storyline, chatState) {
                 );
                 control.classList.toggle('storyline_function_toggle_paused', willActivate && nowPaused);
                 control.setAttribute('aria-pressed', willActivate ? 'true' : 'false');
+                showTrouble(willActivate);
                 if (hubRoot?.isConnected) {
                     const freshChatState = readChatState();
                     renderHero(hubRoot, storyline, freshChatState);
                     renderHealth(hubRoot, storyline, freshChatState);
+                    renderFunctionsWarning(hubRoot, storyline, freshChatState);
                 }
                 updateChatSettingsBadge();
                 toastr.info(willActivate
@@ -1006,31 +1033,24 @@ function renderFunctions(root, storyline, chatState) {
             });
         }
 
-        const notice = buildIntegrationNotice(builtIn.id, { onChanged: () => renderHub({ hero: true, health: true, functions: true }) });
-        if (notice) {
-            label.append(notice);
-            row.classList.add('storyline_function_toggle_row_blocked');
-        } else if (isActive && paused) {
-            row.classList.add('storyline_function_toggle_row_blocked');
-        }
-
+        showTrouble(isActive);
         row.append(label, control);
         togglesContainer.append(row);
     }
 
     root.querySelector('#storyline_hub_functions_card')?.classList.toggle('storyline_hidden', !togglesContainer.children.length);
-    renderFunctionsWarning(root.querySelector('#storyline_functions_warning'));
+    renderFunctionsWarning(root, storyline, chatState);
 }
 
-function renderFunctionsWarning(warning) {
-    if (!warning) return;
+function renderFunctionsWarning(root, storyline, chatState) {
+    const warning = root.querySelector('#storyline_functions_warning');
     const offline = isApiOffline();
-    const available = isFunctionCallingAvailable();
-    warning.classList.toggle('storyline_hidden', !offline && available);
-    if (!offline && available) return;
+    const isNeeded = offline || hasPausedToolAddon(storyline, chatState);
+    warning.classList.toggle('storyline_hidden', !isNeeded);
+    if (!isNeeded) return;
     const text = offline
         ? tr('Not connected to an API — add-ons are paused until you connect.')
-        : tr('Model does not support function calling — tool add-ons are paused right now (context-only ones still work). Pick a model with tool support and turn on "Enable function calling" in AI Response Configuration.');
+        : describePausedTools(tr('Model does not support function calling — tool add-ons are paused right now (context-only ones still work). Pick a model with tool support and turn on "Enable function calling" in AI Response Configuration.'), storyline);
     const span = makeEl('span', '', text);
     const children = [makeEl('i', 'fa-solid fa-triangle-exclamation fa-fw'), span];
     if (offline) {
@@ -1068,10 +1088,10 @@ function renderFooter(root) {
     footer.append(debug, data);
 }
 
-/* `sections` (optional) limits the rebuild: { hero, health, stats, actions,
+/* `sections` (optional) limits the rebuild: { hero, health, journey, stats, actions,
    perspective, functions, prompts, npcs, cast, footer }. Callers that change
    one slice (NPC delete, player card) pass just that slice; the live refresh
-   path only touches hero+health+stats. null = full rebuild. */
+   path only touches hero+health+journey+stats. null = full rebuild. */
 function renderHub(sections = null) {
     if (!hubRoot) return;
     const chatState = readChatState();
@@ -1083,6 +1103,11 @@ function renderHub(sections = null) {
     const needs = (key) => !sections || !!sections[key];
     if (needs('hero')) renderHero(hubRoot, storyline, chatState);
     if (needs('health')) renderHealth(hubRoot, storyline, chatState);
+    if (needs('journey')) {
+        renderJourney(hubRoot.querySelector('#storyline_hub_journey'), {
+            closeHub: async () => { await hubPopup?.complete(POPUP_RESULT.CANCELLED); },
+        });
+    }
     if (needs('stats')) renderStats(hubRoot, storyline);
     if (needs('actions')) renderActions(hubRoot, storyline);
     if (needs('perspective')) renderPerspective(hubRoot);
@@ -1165,17 +1190,19 @@ export function isStoryHubOpen() {
     return !!hubRoot?.isConnected;
 }
 
-export async function openChatSettingsPopup({ focusHealth = false } = {}) {
+/* Khối đang ẩn (truyện không có cột mốc, phiên không có gì để báo) thì đứng yên. */
+function scrollToHubBlock(block) {
+    hubRoot?.querySelector(block)?.scrollIntoView({ block: 'nearest', behavior: getScrollBehavior() });
+}
+
+/* `focus`: một HUB_BLOCKS để mở thẳng tới khối đó. */
+export async function openChatSettingsPopup({ focus = null } = {}) {
     if (!isStorylineChat()) return;
     if (hubRoot?.isConnected) {
-        if (focusHealth) {
-            healthPanelForcedOpen = true;
-            hubActivateTab?.(HUB_DEFAULT_TAB);
-        }
+        if (focus) hubActivateTab?.(HUB_DEFAULT_TAB);
+        if (focus === HUB_BLOCKS.HEALTH) healthPanelForcedOpen = true;
         renderHub();
-        if (focusHealth) {
-            hubRoot.querySelector('#storyline_hub_health_card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
+        if (focus) scrollToHubBlock(focus);
         return;
     }
     /* W4-1 opening race: claim the slot BEFORE the await — a double-click
@@ -1193,15 +1220,11 @@ export async function openChatSettingsPopup({ focusHealth = false } = {}) {
             localizeTree(hubRoot);
             npcSearchTerm = '';
             hubTab = HUB_DEFAULT_TAB;
-            healthPanelForcedOpen = !!focusHealth;
+            healthPanelForcedOpen = focus === HUB_BLOCKS.HEALTH;
             wireHub(hubRoot);
             renderHub();
             updateChatSettingsBadge();
-            if (focusHealth) {
-                requestAnimationFrame(() => {
-                    hubRoot?.querySelector('#storyline_hub_health_card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                });
-            }
+            if (focus) requestAnimationFrame(() => scrollToHubBlock(focus));
 
             hubPopup = new Popup(hubRoot, POPUP_TYPE.TEXT, '', {
                 okButton: tr('Close'),

@@ -37,7 +37,7 @@ There are **two layers** of data, and understanding them explains most of how St
 | Layer | Where it lives | Who changes it |
 | --- | --- | --- |
 | **Story definition** (title, plot, prompts, scenarios, cast, defaults) | SillyTavern settings (`extension_settings.storyline`) | Only you — via the Editor |
-| **Chat session state** (attached story, perspective, per-chat overrides, function toggles, recorded NPCs) | The current chat's metadata and local variables | You (Story Hub / commands) and the story itself |
+| **Chat session state** (attached story, perspective, per-chat overrides, function toggles, recorded NPCs, milestones reached) | The current chat's metadata and local variables | You (Story Hub / commands) and the story itself |
 
 - One storyline definition can power **many sessions**: every **Start** creates a new chat named `<Story Title> #N`.
 - Editing a story never changes history in existing sessions — most edits (plot, prompts, cast) apply from the next message on.
@@ -60,10 +60,12 @@ The Story Library is the management dashboard, reachable from the top bar, the w
 - **Current chat strip** — one line: the storyline playing in this chat with **Hub**, **New session**, **Detach**; or *Normal chat* with **Attach…**.
 - **Search** — matches title, category and pitch. The category filter appears once you have two or more categories.
 - **Rows** — banner thumbnail, title (with a *Playing* chip for the current story), category · cast · openings · functions · last edit, a **sessions line** (*3 sessions · played 2 hours ago*) once the story has been played, and the **Pitch** (two lines).
+  - Stories with endings also show how many you have found, e.g. *Endings 1/3*.
   - **Play** starts the first session (see section 5). Once sessions exist the button becomes **Continue** — it reopens the most recent one — and a **+** button next to it starts a new session.
   - Click the card itself to **edit** it.
   - **⋯** opens Sessions… / Edit / Duplicate / Export JSON / Delete. Esc or a click elsewhere closes the menu.
   - **Sessions…** lists every playthrough of the story (name, message count, last played, last line) with **Open** and **Delete**. The session that is open right now cannot be deleted from here.
+- **News** — after an update that brings something new, a short strip above the list says what it is. It goes away for good once you press ✕ or play the example story. An empty library offers the example story too.
 - Duplicates and imports are announced and highlighted in the list.
 
 Deleting a storyline asks first. By default only the story definition is removed — its sessions remain as normal SillyTavern chats under the story's hidden host card. Tick **Also delete its saved sessions and the hidden story card** to remove those too (this also closes the chat that is open at that moment).
@@ -74,20 +76,43 @@ Open via **New** or by clicking a story. The header shows the banner, title and 
 | Tab | What's in it |
 | --- | --- |
 | **Story** | Banner (click or drag an image), **Title**, **Category**, **Language** (also guides generated NPC names), **Pitch**, **World & Plot**, **Story Rules**, **Key Facts** |
-| **Openings** | First narrations of a session. Several → the player picks one on the Start screen; none → the story starts blank. Reorder with ↑ |
+| **Arc** | **Openings**: first narrations of a session. Several → the player picks one on the Start screen; none → the story starts blank. Reorder with ↑. **Milestones** and **Endings**: secrets, turning points and the ways the story can close (see *The Arc tab* below) |
 | **Cast** | Default **Player** card for `{{user}}`, and the linked **Characters** (see section 12) |
 | **Narration** | **Narration Style** (how the storyteller writes), default **perspective**, **speaker label**, **Output Reminder** |
 | **Extras** | Collapsible: **Linked Lorebooks**, **Story Functions** (+ Game mechanics, Functions reminder), **Context Budget** |
 | **Check** | **Readiness** checklist (click an item to jump to the field), **Prompt Size** per field, **Functions & Integrations** (✓ Ready / ⚠ Update recommended / ✗ Not installed / ✗ Disabled / ✗ Switched off per companion extension), **Export JSON**, id and dates |
 
-Every field that reaches the AI carries a **Sent to AI** chip; the Pitch carries **Players only**.
+Every field that reaches the AI carries a **Sent to AI** chip; the Pitch and a milestone's player hint carry **Players only**. The truth of a milestone carries **Sent to AI when reached**.
+
+### The Arc tab: milestones and endings
+
+An AI that knows a secret gives it away. So don't write secrets in World & Plot, Story Rules or Key Facts: the storyteller reads those from the first turn. Put each one in a **milestone**. The storyteller then knows only the moment that opens it, and is told the truth when the story gets there. An **ending** works the same way and closes the story. Both are optional; a story without them plays as before.
+
+Both live in the **Milestones and endings** block; click its title to unfold or fold it. It starts folded in a story that has none. Once there is a row, a bar at the top of the tab counts your openings, milestones and endings; click one to jump to that list.
+
+Click a row to open it:
+
+- **Title** — the player sees it on the card once it is reached. It is not sent to the AI.
+- **Opens after** — *Anytime*, or a milestone above it. Until that one is reached, this one stays out of the prompt completely. Endings can follow any milestone.
+- **Reached when** — one of two kinds:
+  - **A moment in the story**: the event that opens the secret. **Write the moment, not the answer**, because the AI reads this line from the start. Good: *{{user}} gets the Guildmaster alone and asks about the lamp.* Bad: *{{user}} learns that the Guildmaster put out the lamp.* It works best when it is something the player does: opens, asks, goes somewhere.
+  - **A stat reaches a value**: a character, a number stat, ≥ / ≤ / =, and a value, such as *Lise · Trust ≥ 70*. Stats come from [Character State](#17-optional-integrations), a separate extension that keeps a sheet for each character; Storyline has none of its own, so this choice only shows up while Character State is running. Pick a cast member, *You (the player)*, or type any name; the stat box suggests the number stats on that character's sheet. Storyline compares the numbers itself, the AI has no say in it. Keep the **World State** add-on on, so that the storyteller follows the numbers.
+- **The truth** — the secret itself. For an ending: how the last scene should play out.
+- **Clues to plant** — what may slip out early. Give each milestone one or two; without them the storyteller has nothing to hint with and the secret arrives out of nowhere.
+- **Hint for the player** — one line shown in the Story Hub while this is open. Empty shows "???".
+
+To require two things ("she trusts you *and* she agrees to talk"), chain them: a stat milestone, then a moment milestone that opens after it.
+
+Rows move with ↑ ↓, but never above the milestone they open after. The bin deletes a row, and asks first when there is text in it. Rows that opened after a deleted milestone then open after its parent. A storyline holds up to 30 milestones and endings together, and up to 6 open ones are shown to the AI at a time, top of the list first; two of those places are kept for open endings. The **Check** tab lists what is missing: a row that can never be reached is an error, a missing truth is a warning.
+
+You can edit a story while people play it: sessions remember what was reached even if you rename or reorder the rows. Deleting a row makes sessions forget it.
 
 ### Prompt fields, in plain language
 
 | Field | Role in the prompt | Default if empty |
 | --- | --- | --- |
 | **Pitch** | Not sent — shown in the Library and on the Start screen | — |
-| **World & Plot** | The world premise, under "Story Context" | (no block) |
+| **World & Plot** | The world premise, under "Story Context". No secrets: they go in the Arc tab | (no block) |
 | **Story Rules** | How the world behaves, under "Story Guidelines" — wins over the Narration Style | (no block) |
 | **Key Facts** | Facts that must always hold, under "Important Story Facts" | (no block) |
 | **Narration Style** | The Storyteller's voice, prose, pacing and format (≤10k tokens, own sub-editor) | The built-in style |
@@ -110,7 +135,7 @@ Editor conventions:
 ## 5. Starting a session
 Press **Play** on a library row — or **+** when the story already has sessions — (or `/storyline new <title|id>`). One **Start session** screen appears:
 
-- **Pitch** of the story, with banner and category.
+- **Pitch** of the story, with banner, category, and how many secrets and endings it holds. The endings you have found show as filled stars. Names are never shown.
 - **You play as** — your persona or any character card (searchable; the story's default is on top and marked). Pick a card and the story calls you by the name on that card; your persona is not sent along. Your messages carry the card's name and picture too. Changing the player mid-session only affects new messages.
 - **Opening** — pick one of the story's openings (with preview) or **Blank start**.
 - **Start session** creates the chat; **Cancel** creates nothing.
@@ -127,28 +152,41 @@ Type what your character does; the assistant replies with narrative prose — pl
 
 1. Storyteller identity + perspective directive
 2. Story Context (AI plot)
-3. Story Guidelines
-4. Linked Lorebooks — one `Lorebook: <name>` block per linked book with matching entries
-5. Active functions' instructions (Story Functions)
-6. Important Story Facts (reminder)
-7. **The Player** — your player card, or your persona when you play without one; never both
-8. **Relevant Characters** — cast mentioned in the recent window
-9. **Known NPCs** — names the story has recorded
-10. Story Memories (if Memory Keeper is on)
-11. World State blocks (if World State is on)
-12. Dice instructions (if Dice Roller is on)
-13. The story history itself — dice markers stripped; a tool run appears as a short past-tense *(System record, not story text…)* note with each tool's result but not its arguments; tool calls the AI typed into a reply as plain text (`name({...}) => …` lines) are removed
-14. A final output-rules system message — the Output Reminder, the perspective line again and, when functions are active, the Functions reminder
+3. Truths Now Known and Story Milestones — only if the story has milestones or endings: the truths already reached, then the moments that are open now with their clues
+4. Story Guidelines
+5. Linked Lorebooks — one `Lorebook: <name>` block per linked book with matching entries
+6. Active functions' instructions (Story Functions)
+7. Important Story Facts (reminder)
+8. **The Player** — your player card, or your persona when you play without one; never both
+9. **Relevant Characters** — cast mentioned in the recent window
+10. **Known NPCs** — names the story has recorded
+11. Story Memories (if Memory Keeper is on)
+12. World State blocks (if World State is on)
+13. Dice instructions (if Dice Roller is on)
+14. The story history itself — dice markers stripped; a tool run appears as a short past-tense *(System record, not story text…)* note with each tool's result but not its arguments; tool calls the AI typed into a reply as plain text (`name({...}) => …` lines) are removed
+15. A final output-rules system message — the Output Reminder, the perspective line again and, when functions are active, the Functions reminder
 
 Everything else stays native SillyTavern: streaming, abort, regenerate, swipes, message editing, branching. A **swipe** rewrites the reply being swiped (the old reply is not sent back to the model). Macros inside old messages (`{{roll}}`, `{{setvar}}`…) are never re-run. The "Narrator" chip on messages is display-only (`message.name`), never part of the content.
 
+### Milestones and endings while you play
+
+If the story has them, you don't have to do anything: play, and they come to you.
+
+- **A milestone is reached** — a small card with its name appears above the reply that tells it, with how far you are (*Milestone 1 of 3*, in the order you reached them). Click the card to open the **Journey** in the Hub. One reply reaches one milestone at most. SillyTavern's own *Tool calls* line for it is hidden, unless that line is the last thing in the chat: then its reply is gone, and you may want to delete the line too.
+- **It was too early** — **⋯ → Not yet — undo this** on the card. The storyteller forgets the truth again. The text of the reply is not changed, so edit or swipe it if it already says too much.
+- **The AI missed it** — open the Hub, find the hint under **Journey**, and use **⋯ → The story already got here**. It asks you to confirm by name first, so the name is only revealed if you go looking for it.
+- **An ending** — a larger card under the last scene: how many messages the story took, how many milestones you reached, and the endings you have found so far. **Play again** opens the Start screen; **Keep playing** folds the card and lets you write on. A session reaches only one ending, and nothing else is revealed after it.
+- **Stars** — the endings you have found are counted per story and shown as stars on the Start screen, in the Hub and on the ending card (as a number in the Library). The stars fill from the left, so they never tell you which ending is missing. They stay even if you delete the session.
+
+Swiping, deleting or branching works as you would expect: what was reached belongs to the message, so removing that message takes it back.
+
 ## 7. The Story Hub
-The button next to the chat input (visible only in Storyline chats) opens the dashboard of the current session. Its badge shows the number of recorded NPCs (hidden while there are none); a warning state means functions are on but the model cannot call tools.
+The button next to the chat input (visible only in Storyline chats) opens the dashboard of the current session. Its badge shows the number of recorded NPCs (hidden while there are none). A warning state means functions are on but the model cannot call tools.
 
 - **Header** — banner, title, category · session name, chips (perspective, active functions, world state, no-function-calling warning).
 - **Actions** — Edit, Library, New session.
 - Three tabs (the Hub remembers the one you were on while it stays open):
-  - **Session** — **Prompt budget** (a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything), **Perspective**, and **Story Functions** (only if the story has any): one line per function with its switch; the ⓘ icon shows what the function does.
+  - **Session** — **Journey** (only if the story has milestones or endings: what you have reached, click one to jump to its message; the hints for what is open now; how many are still hidden; endings found; and a switch to hide milestone cards in the chat, for every story), **Prompt budget** (a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything), **Perspective**, and **Story Functions** (only if the story has any): one line per function with its switch; the ⓘ icon shows what the function does.
   - **Cast** — the player card + linked characters, and **Story NPCs** (only when the name generator is used or NPCs exist).
   - **Advanced** — **This chat's prompt overrides**, **Diagnostics** (**Prompt debug**, **NPC data**) and **Detach from this chat**.
 - See sections 8–12 for each block.
@@ -187,7 +225,7 @@ Function rows in the editor and the Hub show what is missing, with a one-click f
 | **Outdated** (*⚠ Update recommended*) | Installed and working, but older than the minimum version (section 17) — some features may be missing | **Update** — asks for confirmation, downloads the latest release and reloads the page |
 | **Switched off** | Installed and loaded, but turned off in its own settings | — turn it on in that extension's settings |
 
-If the model does not support function calling, tools are dropped but the guidance remains with an explicit "don't fake tool results" note, and the send-form button shows a warning state.
+If the model does not support function calling, tools are dropped but the guidance remains with an explicit "don't fake tool results" note, and the send-form button shows a warning state. Milestones still work: the AI marks them in its text instead.
 
 ## 10. Custom prompts per chat
 Hub → **This chat's prompt overrides** (collapsed; opens by itself when an override is active), for this chat only:
@@ -242,8 +280,9 @@ Storylines are looked up by id or title (case-insensitive); if no title matches 
 `/storyline debug` (or Hub → **Prompt debug**) shows exactly what the Storyteller will see:
 
 - **Header chips** — blocks, world state / dice / memories / lorebook status, player card, red **Context overflow** if the prompt is still larger than the window.
-- **Prompt budget** — story blocks vs. history against the model's **real** prompt window (the chat-completion context size for chat APIs, minus the reply length). When the prompt would overflow, low-priority blocks are cut in a fixed order (NPCs → extra characters → lorebooks → directory → memories → scene/time → world-state side entities) and the prompt carries a `## Prompt Budget` note.
+- **Prompt budget** — story blocks vs. history against the model's **real** prompt window (the chat-completion context size for chat APIs, minus the reply length). When the prompt would overflow, low-priority blocks are cut in a fixed order (NPCs → extra characters → lorebooks → directory → memories → older truths → scene/time → world-state side entities) and the prompt carries a `## Prompt Budget` note. The newest three truths and the open milestones are never cut.
 - **Prompt blocks (in order)** — every block collapsible, with its token size and its own **Copy** button, then the chat history and the final output rules.
+- **Milestones and endings** (only if the story has them) — how many were reached and how long ago. **Show spoilers** lists every one with its condition, the current stat value and its truth.
 - **Runtime** — player, per-chat overrides, active functions, characters in scene, NPC archive, lorebooks, and rows for the companion extensions that are present (the missing/disabled ones are listed in one *Unavailable* line).
 - **Copy full prompt** — the exact prompt as the API receives it (also logged to the console).
 
@@ -251,7 +290,7 @@ Dry runs (token counter, PromptManager) still run the override, so counts are ac
 
 ## 15. Import / Export
 
-Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Editor → Check → Export JSON — includes unsaved edits). Import treats the file strictly as **data**: parsed with `JSON.parse`, normalized against the schema, and assigned a **fresh id** — importing twice never overwrites. Character cards are never embedded; linked characters stay as references. The banner (a data URL) travels with the export.
+Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Editor → Check → Export JSON — includes unsaved edits). Import treats the file strictly as **data**: parsed with `JSON.parse`, normalized against the schema, and assigned a **fresh id** — importing twice never overwrites. Character cards are never embedded; linked characters stay as references. The banner (a data URL), milestones and endings travel with the export; the endings you have found do not.
 
 **Writing a storyline by hand or with an AI:** the full file format, a ready-to-paste AI prompt and a sample file are in [IMPORT_FORMAT.md](IMPORT_FORMAT.md).
 
@@ -261,6 +300,8 @@ Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Edito
 | --- | --- |
 | Storyline definitions (incl. banner) | `settings.json` → `extension_settings.storyline` |
 | Session state (attached story, perspective, overrides, function toggles) | chat metadata key `storyline` |
+| Milestones and endings reached | on the messages themselves (inside the chat file) |
+| Endings found, the milestone card switch, and which news you have seen | `settings.json` → `extension_settings.storyline` |
 | Story NPCs | chat-local variable `storylineState` (inside the chat file) |
 | Host cards | normal character cards, `storyline-host-<id>` internal flag, content never used |
 
@@ -297,6 +338,10 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 - **Text-completion APIs**: the overridden prompt is plain prose continuation (instruct-mode wrapping is bypassed); CFG guidance ≠ 1 is not overridden. Function calling requires a chat-completion API; on text APIs it degrades to inline guidance + warning.
 - The **PromptManager token breakdown** (OpenAI-style) shows pre-override counts — cosmetic only.
 - **No background simulation**: the story advances only when you send a message or trigger a generation.
+- **Milestones keep the secret, not the AI's imagination.** The storyteller is not told the truth early, but it can still make up its own answer before you get there. If it does, swipe.
+- **Models without tool calling** (and text-completion APIs) learn the truth one reply late: the reply stops at the threshold and the next one tells the scene.
+- **The AI decides when a moment has come**, and it can misjudge. That is what *undo* and *The story already got here* are for.
+- **Stat milestones** need Character State and a number stat; without them they wait, and the **Check** tab says what is missing. You can still mark them by hand.
 - **Linked lorebooks** do not support position/depth injection, recursion, vector matching, per-entry scan depth, sticky/cooldown or inclusion groups.
 - **Token budgets** are estimates weighted by script (~4 chars/token for English; Vietnamese, Chinese, Japanese, Korean and other scripts count more) — deliberate, no async tokenizer in the hot path.
 - **Relabel-on-render** fixes the "Narrator" chip only on newly rendered messages; attaching mid-chat leaves old chips until they re-render.
@@ -323,6 +368,12 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 **World Time shows a bootstrap note.** The clock is uninitialized; the AI advances it via `state_advance_time` on the first time-relevant turn.
 
-**A Hub section is missing.** Story Functions only appear when the storyline has functions; Story NPCs only when the name generator is used or NPCs exist.
+**The story reached the moment but no card appeared.** The AI did not report it. Hub → **Journey** → **⋯ → The story already got here**. If there are no milestone cards at all, check the *Show milestone cards in chat* switch in the same place.
+
+**The AI gave a secret away early.** It read it somewhere: look for it in World & Plot, Story Rules, Key Facts, the opening, a character card, a linked lorebook, or in the wording of *Reached when* and the clues. `/storyline debug` shows exactly what was sent.
+
+**A stat milestone never opens.** `/storyline debug` → **Milestones and endings** → **Show spoilers** shows the value it reads, or why it cannot read one (no sheet, no stat with that name, not a number).
+
+**A Hub section is missing.** Journey only appears when the storyline has milestones or endings; Story Functions only appear when the storyline has functions; Story NPCs only when the name generator is used or NPCs exist.
 
 **My new banner doesn't show in old chats.** Save the storyline after changing the banner — the story avatar is updated on save; reload (F5) if your browser still shows the cached image.

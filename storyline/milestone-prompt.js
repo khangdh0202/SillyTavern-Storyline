@@ -1,0 +1,132 @@
+/* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
+/* Dựng hai block prompt của cột mốc từ trạng thái phiên. KHÔNG có tác dụng phụ:
+   dựng thử (dry run, /storyline debug) gọi bao nhiêu lần cũng được.
+   Lời gửi AI luôn là tiếng Anh, không qua tr(). */
+
+import { MILESTONE_LIMITS, MILESTONE_TOOL_NAME } from './constants.js';
+import { MARK_SOURCES, getMarkRefusal, hasMilestones, isMilestoneInvocation, needsNudge, resolveJourney, writesNewReply } from './milestones.js';
+
+const TRUTHS_TITLE = 'Truths Now Known';
+
+const TRUTHS_INTRO = 'These truths have come out in the story. They are established canon now: never contradict them.';
+
+const OPEN_RULES = [
+    'The story is moving toward the moments below. You have not been told the truth behind them, on purpose.',
+    '- Never invent the answer. If the player pushes on it early, let people dodge, lie, or honestly not know.',
+    '- You may plant the listed clues, and only those, when they fit the scene.',
+    '- Do not steer the player by force, and never mention milestones in the story.',
+].join('\n');
+
+/* Thế nào là "đã tới": nơi DUY NHẤT nói luật này cho AI, dùng chung cho đường tool
+   và đường thẻ. KHÔNG viết kiểu "sắp tới": AI coi gần tới là tới, mở mốc trước khi
+   người chơi kịp làm rồi tự làm thay họ. */
+const REACHED_RULE = 'A moment is reached only when it really happens in the reply you are about to write. Close is not enough: if a step is still missing, or it depends on something the player has not said or done yet, it is not reached. Carry on with the scene and leave that step to the player.';
+const TOOL_INSTRUCTION = `${REACHED_RULE} When a moment is reached, call \`${MILESTONE_TOOL_NAME}\` with its code before writing the scene. You will then be told the truth. Write the scene after that.`;
+const DICE_INSTRUCTION = `Never call \`${MILESTONE_TOOL_NAME}\` and \`roll_dice\` in the same reply: roll the dice first, and call \`${MILESTONE_TOOL_NAME}\` in a later reply, once the result is known.`;
+const TAG_INSTRUCTION = `${REACHED_RULE} When a moment is reached, write up to its threshold and stop there. End the reply with the line \`<milestone id="m1"/>\`, using the code of that moment. You will learn the truth before your next reply.`;
+const REFUSED_CALL_NOTE = `Your last \`${MILESTONE_TOOL_NAME}\` call was not accepted, so nothing has been revealed. Do not call it again in this reply; carry on with the story.`;
+const NUDGE = 'The story has gone a while without reaching any of these moments. If the scene allows it, let a clue surface or bring one of them closer. Do not force it.';
+
+const ENDING_INSTRUCTION = 'This is the ending the author wrote. Bring the story to it in this reply and close the final scene. The rule against wrapping up the story does not apply here. If your last reply already told this ending, do not tell it again.';
+
+/* `limit`: chỉ giữ chừng này sự thật mới nhất. */
+function buildTruthsText(reached, limit = Infinity) {
+    const truths = reached.filter((entry) => entry.definition.truth.trim()).slice(-limit);
+    if (!truths.length) return '';
+    return [TRUTHS_INTRO, ...truths.map((entry) => `[${entry.code}] ${entry.definition.truth.trim()}`)].join('\n\n');
+}
+
+function describeArrival(entry) {
+    const { moment, truth } = entry.definition;
+    const arrival = `The story has just reached ${entry.isEnding ? 'its ending, ' : ''}[${entry.code}]${moment.trim() ? `: ${moment.trim()}` : '.'}`;
+    const lines = [arrival];
+    if (entry.isEnding) {
+        if (truth.trim()) lines.push(`Its final scene is described under ${TRUTHS_TITLE}.`);
+        lines.push(ENDING_INSTRUCTION);
+    } else {
+        if (truth.trim()) lines.push(`Its truth is listed under ${TRUTHS_TITLE}.`);
+        lines.push('Write that scene now and let the truth come out in it. If your last reply already showed it, carry on from there.');
+    }
+    return lines.join('\n');
+}
+
+/* AI không quyết định cột mốc chỉ số: chỉ cho nó manh mối, không cho mã. */
+function describeOpenEntry(entry) {
+    const { moment, clues, stat } = entry.definition;
+    const clueLine = clues.trim() ? `Clues: ${clues.trim()}` : '';
+    if (stat) return clueLine && `[opens on its own] ${clueLine}`;
+    if (!moment.trim()) return '';
+    return [`[${entry.code}] When: ${moment.trim()}`, clueLine].filter(Boolean).join('\n');
+}
+
+/* Những mục AI được thấy. Kết cục luôn được chừa chỗ: cột mốc chiếm hết thì AI
+   không biết truyện khép lại được, và truyện không bao giờ kết. */
+function listOpenEntries(journey) {
+    if (journey.ending) return [];
+    const listed = journey.open
+        .map((entry) => ({ entry, text: describeOpenEntry(entry) }))
+        .filter(({ text }) => text);
+    const endings = listed.filter(({ entry }) => entry.isEnding);
+    const keptForEndings = Math.min(endings.length, MILESTONE_LIMITS.endingsKeptInPrompt);
+    const milestones = listed.filter(({ entry }) => !entry.isEnding).slice(0, MILESTONE_LIMITS.openInPrompt - keptForEndings);
+    return [...milestones, ...endings.slice(0, MILESTONE_LIMITS.openInPrompt - milestones.length)];
+}
+
+/* Tin cuối là tin tool có gọi cột mốc mà không mang dấu nào: lần gọi vừa rồi
+   bị từ chối. Lịch sử không kể lại lần gọi, nên không dặn thì AI gọi mãi. */
+function endsWithRefusedCall(journey, messages) {
+    const lastIndex = messages.length - 1;
+    const invocations = messages[lastIndex]?.extra?.tool_invocations;
+    return Array.isArray(invocations) && invocations.some(isMilestoneInvocation)
+        && !journey.reached.some((entry) => entry.mark.messageIndex === lastIndex);
+}
+
+/* Câu trả lời sắp viết có được mở cột mốc nào trong số AI nhìn thấy không. */
+function canOpenMoment(journey, type) {
+    return writesNewReply(type) && listOpenEntries(journey).some(({ entry }) => getMarkRefusal(journey, entry, MARK_SOURCES.TOOL) === null);
+}
+
+function wasCallJustRefused(journey, messages, type) {
+    return type === 'normal' && endsWithRefusedCall(journey, messages);
+}
+
+/* Prompt có mời AI báo cột mốc không. Tool cũng chỉ được đưa ra khi hàm này
+   đúng, nên lời mời và tool luôn khớp nhau. */
+export function invitesMarking(journey, messages, type) {
+    return canOpenMoment(journey, type) && !wasCallJustRefused(journey, messages, type);
+}
+
+function buildMarkingInstruction(canCallTool, isDiceToolActive) {
+    if (!canCallTool) return TAG_INSTRUCTION;
+    return isDiceToolActive ? `${TOOL_INSTRUCTION}\n${DICE_INSTRUCTION}` : TOOL_INSTRUCTION;
+}
+
+function buildOpenText(journey, messages, { type, canCallTool, isDiceToolActive }) {
+    const listed = listOpenEntries(journey);
+    if (!listed.length) return '';
+
+    const parts = [OPEN_RULES, ...listed.map(({ text }) => text)];
+    if (invitesMarking(journey, messages, type)) parts.push(buildMarkingInstruction(canCallTool, isDiceToolActive));
+    else if (canOpenMoment(journey, type)) parts.push(REFUSED_CALL_NOTE);
+    if (needsNudge(journey)) parts.push(NUDGE);
+    return parts.join('\n\n');
+}
+
+/* `messages`: phần chat được tính (khi swipe đã bỏ tin đang viết lại).
+   `recentTruths`: bản rút gọn của block sự thật, dùng khi prompt tràn. */
+export function buildMilestoneContext(storyline, messages, options) {
+    if (!hasMilestones(storyline)) return { sections: [], recentTruths: '', journey: null };
+
+    const journey = resolveJourney(storyline, messages);
+    const arrivals = writesNewReply(options.type) ? journey.reached.filter((entry) => entry.isAwaitingScene) : [];
+    const openText = buildOpenText(journey, messages, options);
+
+    return {
+        sections: [
+            { id: 'truths', title: TRUTHS_TITLE, text: buildTruthsText(journey.reached) },
+            { id: 'milestones', title: 'Story Milestones', text: [...arrivals.map(describeArrival), openText].filter(Boolean).join('\n\n') },
+        ],
+        recentTruths: buildTruthsText(journey.reached, MILESTONE_LIMITS.truthsKeptOnOverflow),
+        journey,
+    };
+}

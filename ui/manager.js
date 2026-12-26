@@ -15,8 +15,11 @@ import {
 } from '../storyline/storage.js';
 import { readChatState, startStorylineChat, attachStorylineToCurrentChat, detachStorylineFromCurrentChat } from '../storyline/chat.js';
 import { findHostIndex, listSessions, isSessionOpen, openSession, deleteSession, deleteHostCardWithSessions } from '../storyline/sessions.js';
-import { refreshChatSettingsButton, openChatSettingsPopup, isStoryHubOpen, evaluateSessionHealth } from './chat-settings.js';
+import { HUB_BLOCKS, refreshChatSettingsButton, openChatSettingsPopup, isStoryHubOpen, evaluateSessionHealth } from './chat-settings.js';
 import { openStorylineEditor } from './editor.js';
+import { describeEndingProgress } from './ending-stars.js';
+import { buildExampleButton, buildReleaseNotice, closeReleaseNotice, isReleaseNoticeDue, loadExampleStory } from './example-story.js';
+import { refreshMilestoneCards } from './milestone-cards.js';
 import { downloadStorylineJson, pickJsonFile } from './files.js';
 import { tr, localizeTree, getUiLanguage, setUiLanguage, UI_LANGUAGES } from '../storyline/i18n.js';
 import { makeEl, formatRelativeTime, buildChip, buildEmptyState, makeButton, upgradeControl, runUiAction, safeBannerDataUrl, escapeHtml } from './util.js';
@@ -26,6 +29,7 @@ let managerRoot = null;
 let managerListEl = null;
 let managerCountEl = null;
 let managerHeroEl = null;
+let managerNoticeEl = null;
 let managerSearchEl = null;
 let managerFilterEl = null;
 let searchTerm = '';
@@ -96,6 +100,7 @@ function sessionCountLabel(count) {
 function refreshManager({ highlightId = null } = {}) {
     renderFilterOptions();
     renderHero();
+    renderNotice();
     renderList({ highlightId });
     updateTopBarEntry();
     refreshExtensionsDrawer();
@@ -170,6 +175,19 @@ function renderHero() {
 
     strip.append(thumb, text, actions);
     managerHeroEl.append(strip);
+}
+
+/* Dải tin mới trên đầu danh sách, còn hiện tới khi bấm ✕ hoặc chơi truyện mẫu. */
+function renderNotice() {
+    if (!managerNoticeEl) return;
+    const notice = isReleaseNoticeDue() && buildReleaseNotice({
+        onPlay: playExampleStory,
+        onDismiss: () => {
+            closeReleaseNotice();
+            renderNotice();
+        },
+    });
+    managerNoticeEl.replaceChildren(...(notice ? [notice] : []));
 }
 
 /* ---------------------------------------------------------------------------
@@ -410,6 +428,29 @@ function makeMenuItem(action, icon, label, danger = false) {
     return item;
 }
 
+/* Dấu chấm dính với cụm phía sau, không nằm trơ ở cuối dòng. */
+const SESSION_SEPARATOR = ' \u00b7\u00a0';
+
+/* "3 sessions · played 2 hours ago · Endings 1/3", một đoạn chữ tự xuống dòng.
+   Đã xoá hết phiên thì phần kết cục vẫn còn. */
+function renderSessionLine(line, storyline, sessions) {
+    const played = sessions.length ? formatRelativeTime(sessions[0].lastPlayed) : '';
+    const details = [
+        played && tr('played {time}', { time: played }),
+        describeEndingProgress(storyline, sessions.length),
+    ].filter(Boolean).join(SESSION_SEPARATOR);
+
+    line.replaceChildren();
+    if (sessions.length) {
+        /* Icon dính với chữ đầu, không rớt riêng một dòng. */
+        const count = makeEl('span', 'storyline_mgr_session_count');
+        count.append(makeEl('i', 'fa-solid fa-clock-rotate-left fa-fw'), ` ${sessionCountLabel(sessions.length)}`);
+        line.append(count, details && SESSION_SEPARATOR);
+    }
+    line.append(details);
+    line.classList.toggle('storyline_hidden', !sessions.length && !details);
+}
+
 function buildListRow(storyline, { active }) {
     const row = makeEl('div', `storyline_list_row storyline_mgr_row${active ? ' storyline_mgr_row_active' : ''}`);
     row.dataset.storylineId = storyline.id;
@@ -448,6 +489,7 @@ function buildListRow(storyline, { active }) {
     if (modified) metaParts.push(tr('edited {time}', { time: modified }));
     info.append(title, makeEl('div', 'storyline_list_meta', metaParts.join(' · ')));
     const sessionLine = makeEl('div', 'storyline_mgr_sessions storyline_hidden');
+    renderSessionLine(sessionLine, storyline, []);
     info.append(sessionLine);
 
     const pitch = String(storyline.plotSummary ?? '').trim();
@@ -499,12 +541,7 @@ function buildListRow(storyline, { active }) {
     if (findHostIndex(storyline) !== -1) {
         loadSessions(storyline).then((sessions) => {
             if (!sessions.length) return;
-            const played = formatRelativeTime(sessions[0].lastPlayed);
-            sessionLine.replaceChildren(
-                makeEl('i', 'fa-solid fa-clock-rotate-left fa-fw'),
-                makeEl('span', '', [sessionCountLabel(sessions.length), played ? tr('played {time}', { time: played }) : ''].filter(Boolean).join(' · ')),
-            );
-            sessionLine.classList.remove('storyline_hidden');
+            renderSessionLine(sessionLine, storyline, sessions);
             start.dataset.storylineAction = 'continue';
             start.title = tr('Continue the latest session: {name}', { name: sessions[0].name });
             start.setAttribute('aria-label', start.title);
@@ -552,13 +589,11 @@ function renderList({ highlightId = null } = {}) {
             });
             emptyActions.append(clear);
         } else {
-            const example = makeButton({ icon: 'fa-solid fa-play', label: tr('Play the example story'), className: 'menu_button interactable storyline_button storyline_button_primary' });
-            example.addEventListener('click', () => runUiAction(example, onPlayExampleClick));
             const create = makeButton({ icon: 'fa-solid fa-plus', label: tr('Create a storyline') });
             create.addEventListener('click', () => openEditor(null));
             const importButton = makeButton({ icon: 'fa-solid fa-file-import', label: tr('Import JSON') });
             importButton.addEventListener('click', () => onImportClick());
-            emptyActions.append(example, create, importButton);
+            emptyActions.append(buildExampleButton({ isPrimary: true, onPlay: playExampleStory }), create, importButton);
         }
         empty.append(emptyActions);
         managerListEl.append(empty);
@@ -594,29 +629,14 @@ async function onImportClick() {
     refreshManager({ highlightId: result.ok ? result.storyline.id : null });
 }
 
-/* First-run shortcut: import the bundled sample (examples/sample-storyline.json)
-   and open its Start screen. Cancel on Start keeps the imported copy in the library. */
-async function onPlayExampleClick() {
-    let jsonText;
-    try {
-        const response = await fetch(`/scripts/extensions/${EXTENSION_FOLDER}/examples/sample-storyline.json`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        jsonText = await response.text();
-    } catch (error) {
-        toastr.error(tr('Could not load the example story: {message}', { message: error.message }), 'Storyline');
-        return;
-    }
-    const result = importStoryline(jsonText);
-    if (!result.ok) {
-        toastr.error(result.error ?? tr('Import failed.'), 'Storyline');
-        return;
-    }
-    refreshManager({ highlightId: result.storyline.id });
-    if (await startStorylineChat(result.storyline.id)) {
-        refreshChatSettingsButton();
-        refreshManager();
-        await managerPopup?.complete(POPUP_RESULT.AFFIRMATIVE);
-    }
+/* Đường DUY NHẤT mở truyện mẫu, cho cả hai nút trong Library. Bấm Cancel ở màn
+   Start thì truyện vẫn nằm lại trong Library. */
+async function playExampleStory() {
+    const storyline = await loadExampleStory();
+    if (!storyline) return;
+    closeReleaseNotice();
+    refreshManager({ highlightId: storyline.id });
+    await startNewSession(storyline);
 }
 
 async function onAttachClick() {
@@ -695,6 +715,7 @@ export async function openStorylineManager() {
             managerListEl = managerRoot.querySelector('#storyline_mgr_list');
             managerCountEl = managerRoot.querySelector('#storyline_mgr_count');
             managerHeroEl = managerRoot.querySelector('#storyline_mgr_hero');
+            managerNoticeEl = managerRoot.querySelector('#storyline_mgr_notice');
             managerSearchEl = managerRoot.querySelector('#storyline_mgr_search');
             managerFilterEl = managerRoot.querySelector('#storyline_mgr_filter');
             searchTerm = '';
@@ -771,6 +792,8 @@ export async function openStorylineManager() {
                 languageSelect.addEventListener('change', () => void applyUiLanguage(languageSelect.value));
             }
 
+            /* Library còn trống = người mới: với họ chưa có gì là "mới". */
+            if (!getStorylines().length) closeReleaseNotice();
             refreshManager();
 
             /* Shell layout (v0.2.0): header + toolbar stay fixed, only the
@@ -786,6 +809,7 @@ export async function openStorylineManager() {
                     managerListEl = null;
                     managerCountEl = null;
                     managerHeroEl = null;
+                    managerNoticeEl = null;
                     managerSearchEl = null;
                     managerFilterEl = null;
                     managerPopup = null;
@@ -813,6 +837,7 @@ export async function applyUiLanguage(language) {
     }
     updateTopBarEntry();
     refreshExtensionsDrawer();
+    refreshMilestoneCards();
     toastr.info(tr('Language changed — reopening Storyline windows.'), 'Storyline');
     if (managerRoot?.isConnected) {
         await managerPopup?.complete(POPUP_RESULT.CANCELLED);
@@ -948,7 +973,7 @@ function renderExtensionsDrawerBody(body) {
         makeEl('span', '', health.label),
     );
     healthPill.addEventListener('click', () => {
-        if (active) openChatSettingsPopup({ focusHealth: true });
+        if (active) openChatSettingsPopup({ focus: HUB_BLOCKS.HEALTH });
         else openStorylineManager();
     });
     statusRow.append(statusText, healthPill);

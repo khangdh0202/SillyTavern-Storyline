@@ -57,11 +57,12 @@ Storyline:       một câu chuyện đang được kể quanh tôi.
 
 ## Nó làm được gì
 
-- **Thư viện Truyện** — định nghĩa truyện độc lập với character card: tiêu đề, thể loại, banner, pitch, world & plot, story rules, key facts, narration style, opening, cast và lorebook liên kết. Xuất/nhập JSON ([định dạng + prompt cho AI](IMPORT_FORMAT.vi.md)), nhân bản, tìm kiếm và lọc theo thể loại.
-- **Thuật kể chuyện** — toàn bộ prompt generation được dựng lại qua các hook chính thức của SillyTavern: nhận diện người kể → bối cảnh truyện → guideline → linked lorebook → story function → key facts → người chơi → nhân vật liên quan → NPC → ký ức → world state → xúc xắc → lịch sử → luật output. Mọi thứ khác giữ nguyên bản: streaming, abort, swipe, branch, lưu chat.
+- **Thư viện Truyện** — định nghĩa truyện độc lập với character card: tiêu đề, thể loại, banner, pitch, world & plot, story rules, key facts, narration style, opening, cột mốc và kết cục, cast và lorebook liên kết. Xuất/nhập JSON ([định dạng + prompt cho AI](IMPORT_FORMAT.vi.md)), nhân bản, tìm kiếm và lọc theo thể loại.
+- **Thuật kể chuyện** — toàn bộ prompt generation được dựng lại qua các hook chính thức của SillyTavern: nhận diện người kể → bối cảnh truyện → cột mốc → guideline → linked lorebook → story function → key facts → người chơi → nhân vật liên quan → NPC → ký ức → world state → xúc xắc → lịch sử → luật output. Mọi thứ khác giữ nguyên bản: streaming, abort, swipe, branch, lưu chat.
 - **Màn Start session** — trước mỗi session, chọn persona của bạn hoặc bất kỳ card nào làm người chơi (`{{user}}`) và chọn opening. Card người chơi không bao giờ là người nói và không bị quét như cast; description/personality của card trở thành sheet người chơi, truyện gọi bạn bằng tên trên card, tin nhắn của bạn mang tên và ảnh của card, còn persona không được gửi kèm.
+- **Cột mốc và kết cục** — giấu bí mật của truyện khỏi AI cho tới khi người chơi đi tới nơi. Người kể chỉ biết khoảnh khắc và vài manh mối, tới đúng lúc mới được cho biết sự thật, qua một cảnh truyện hoặc qua một chỉ số (khi có Character State). Mỗi cột mốc có một thẻ trong chat, Hub hiện Hành trình kèm gợi ý, và các kết cục được sưu tầm thành sao qua nhiều lần chơi. Tuỳ chọn, theo từng truyện.
 - **Chèn nhân vật thông minh** — nhân vật liên kết chỉ là tham chiếu nhẹ. Mỗi lượt, chỉ những nhân vật được nhắc trong cửa sổ truyện gần đây mới được nạp (có cache) và chèn vào, mỗi người giới hạn token riêng và tổng chung. Truyện chạy hoàn hảo với **không** nhân vật liên kết nào.
-- **Story Hub** — nút dashboard trực tiếp cạnh ô nhập chat: thanh prompt budget, góc nhìn (ngôi 1/2/3), công tắc function, cast, NPC đã ghi và override prompt theo chat.
+- **Story Hub** — nút dashboard trực tiếp cạnh ô nhập chat: hành trình, thanh prompt budget, góc nhìn (ngôi 1/2/3), công tắc function, cast, NPC đã ghi và override prompt theo chat.
 - **Session có tên thật** — chat được đặt tên `"<Tên Truyện> #<số session>"`, banner truyện thành avatar của chat, chip "Narrator" thay tên host card.
 - **Functions có sẵn (alpha)** — Character Name Generator (có tool thật), World State, Dice Roller, Memory Keeper. Bật/tắt theo truyện, theo chat.
 
@@ -88,7 +89,7 @@ Storyline:       một câu chuyện đang được kể quanh tôi.
 ## Tương thích
 
 - SillyTavern **1.18.0+**
-- API chat completion: trải nghiệm đầy đủ (tool calling tự nhận diện). API text completion: chạy được, nhưng function calling hạ cấp thành hướng dẫn inline và instruct-mode wrapping bị bỏ qua.
+- API chat completion: trải nghiệm đầy đủ (tool calling tự nhận diện). API text completion: chạy được, nhưng function calling hạ cấp thành hướng dẫn inline (cột mốc khi đó lộ sự thật chậm một câu) và instruct-mode wrapping bị bỏ qua.
 - Chat đơn nhân vật (group chat không host được Storyline).
 
 ## Cài đặt

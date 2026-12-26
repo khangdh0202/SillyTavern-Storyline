@@ -53,6 +53,19 @@ export function safeBannerDataUrl(value, maxChars = BANNER_MAX_CHARS) {
     return /^data:image\/(?:jpeg|png|webp);base64,/.test(value) ? value : '';
 }
 
+/* Cuộn mượt, trừ khi máy bật giảm chuyển động (scrollIntoView không tự theo). */
+export function getScrollBehavior() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+/* Đưa `target` lên đầu khung cuộn `scroller`. KHÔNG dùng scrollIntoView ở đây:
+   nó cuộn luôn cả <body> của SillyTavern (overflow hidden nên người dùng không
+   cuộn trả lại được) và cả trang bị đẩy lên. */
+export function scrollToTopOf(scroller, target) {
+    const distance = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTo({ top: scroller.scrollTop + distance, behavior: getScrollBehavior() });
+}
+
 /* W4-4: run an async UI action with a busy state — the control shows a
    spinner, ignores re-entrant clicks, and restores itself afterwards. */
 export async function runUiAction(button, action) {
@@ -94,6 +107,29 @@ export function makeButton({ icon = '', label = '', title = '', className = 'men
         if (event.key === 'Enter') event.stopPropagation();
     });
     return button;
+}
+
+/* Nút ⋯ mở ra MỘT hành động ngay dưới hàng. Không dùng menu nổi: khung tin nhắn
+   của SillyTavern cắt mọi thứ tràn ra ngoài. Bên gọi đặt `panel` làm phần tử
+   cuối của hàng flex-wrap. */
+export function buildMoreMenu({ icon, label, run }) {
+    const toggle = makeButton({
+        icon: 'fa-solid fa-ellipsis',
+        title: tr('More actions'),
+        className: 'storyline_more_toggle',
+    });
+    toggle.setAttribute('aria-expanded', 'false');
+    const action = makeButton({ icon, label, className: 'menu_button interactable storyline_button storyline_more_action' });
+    action.addEventListener('click', () => runUiAction(action, run));
+    const panel = makeEl('div', 'storyline_more_panel storyline_hidden');
+    panel.append(action);
+    toggle.addEventListener('click', () => {
+        const isOpening = panel.classList.contains('storyline_hidden');
+        panel.classList.toggle('storyline_hidden', !isOpening);
+        toggle.setAttribute('aria-expanded', String(isOpening));
+        if (isOpening) action.focus();
+    });
+    return { toggle, panel };
 }
 
 /* W4-5: keyboard/ARIA upgrade for controls that must stay non-<button>

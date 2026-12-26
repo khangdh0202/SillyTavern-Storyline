@@ -14,7 +14,7 @@
         </div>
         <div class="storyline_tabs" role="tablist">
             <div class="storyline_tab storyline_tab_active" data-tab="story"><i class="fa-solid fa-book-open fa-fw"></i><span>Story</span></div>
-            <div class="storyline_tab" data-tab="openings"><i class="fa-solid fa-flag-checkered fa-fw"></i><span>Openings</span></div>
+            <div class="storyline_tab" data-tab="arc"><i class="fa-solid fa-route fa-fw"></i><span>Arc</span></div>
             <div class="storyline_tab" data-tab="cast"><i class="fa-solid fa-users fa-fw"></i><span>Cast</span></div>
             <div class="storyline_tab" data-tab="narration"><i class="fa-solid fa-feather-pointed fa-fw"></i><span>Narration</span></div>
             <div class="storyline_tab" data-tab="extras"><i class="fa-solid fa-puzzle-piece fa-fw"></i><span>Extras</span></div>
@@ -155,8 +155,8 @@
 
             <div class="storyline_card">
                 <div class="storyline_card_title"><i class="fa-solid fa-earth-americas fa-fw"></i> World &amp; Plot <span class="storyline_audience storyline_audience_ai"><i class="fa-solid fa-robot fa-fw"></i>Sent to AI</span></div>
-                <div class="storyline_field_hint">The core of the storyline: setting, factions, secrets, where you (the player) stand when the story begins. The AI reads this every turn.</div>
-                <textarea id="storyline_editor_plot_ai" class="storyline_control storyline_textarea" rows="8" placeholder="Saltmere is a fog-bound port run by the Lamplighters' Guild. Nine lighthouses hold back the Tidewalkers, the drowned who rise with the tide.&#10;&#10;Three nights ago the Ninth Lamp went dark and its keeper vanished. &#123;&#123;user&#125;&#125; was the last to see him alive, and the Guild wants answers.&#10;&#10;Secret: Guildmaster Orsa put the lamp out herself, to bargain with what lives under the harbor."></textarea>
+                <div class="storyline_field_hint">The core of the storyline: setting, factions, where you (the player) stand when the story begins. The AI reads this every turn, so keep secrets out of it: each one belongs in a milestone on the Arc tab.</div>
+                <textarea id="storyline_editor_plot_ai" class="storyline_control storyline_textarea" rows="8" placeholder="Saltmere is a fog-bound port run by the Lamplighters' Guild. Nine lighthouses hold back the Tidewalkers, the drowned who rise with the tide.&#10;&#10;Three nights ago the Ninth Lamp went dark and its keeper vanished. &#123;&#123;user&#125;&#125; was the last to see him alive, and the Guild wants answers."></textarea>
                 <div class="storyline_field_meta"><span class="storyline_macro_chip">&#123;&#123;user&#125;&#125;</span><span class="storyline_field_tokens" data-token-live="storyline_editor_plot_ai"></span></div>
             </div>
 
@@ -175,20 +175,46 @@
 
             <div class="storyline_card">
                 <div class="storyline_card_title"><i class="fa-solid fa-thumbtack fa-fw"></i> Key Facts <span class="storyline_audience storyline_audience_ai"><i class="fa-solid fa-robot fa-fw"></i>Sent to AI</span></div>
-                <div class="storyline_field_hint">Short facts the AI must never forget: secrets, relationships, unresolved threads. Keep it brief — long lists make replies rigid.</div>
-                <textarea id="storyline_editor_ai_reminder" class="storyline_control storyline_textarea" rows="4" placeholder="Orsa put out the Ninth Lamp herself. Tidewalkers cannot cross running fresh water. Wren owes &#123;&#123;user&#125;&#125; a life debt."></textarea>
+                <div class="storyline_field_hint">Short facts the AI must never forget: relationships, rules of the world, unresolved threads. No secrets here either. Keep it brief — long lists make replies rigid.</div>
+                <textarea id="storyline_editor_ai_reminder" class="storyline_control storyline_textarea" rows="4" placeholder="The Ninth Lamp has been dark for three nights. Tidewalkers cannot cross running fresh water. Wren owes &#123;&#123;user&#125;&#125; a life debt."></textarea>
                 <div class="storyline_field_meta"><span class="storyline_macro_chip">&#123;&#123;user&#125;&#125;</span><span class="storyline_field_tokens" data-token-live="storyline_editor_ai_reminder"></span></div>
             </div>
         </div>
 
-        <!-- ================= OPENINGS ================= -->
-        <div class="storyline_tab_panel" data-panel="openings" role="tabpanel">
-            <div class="storyline_card">
+        <!-- ================= ARC ================= -->
+        <div class="storyline_tab_panel" data-panel="arc" role="tabpanel">
+            <nav class="storyline_arc_jumps" id="storyline_arc_jumps">
+                <button type="button" class="storyline_arc_jump storyline_act_jump_openings"><span>Openings</span><span class="storyline_arc_count" id="storyline_arc_count_openings"></span></button>
+                <button type="button" class="storyline_arc_jump storyline_act_jump_milestones"><span>Milestones</span><span class="storyline_arc_count" id="storyline_arc_count_milestones"></span></button>
+                <button type="button" class="storyline_arc_jump storyline_act_jump_endings"><span>Endings</span><span class="storyline_arc_count" id="storyline_arc_count_endings"></span></button>
+            </nav>
+            <div class="storyline_card" id="storyline_arc_openings">
                 <div class="storyline_card_title"><i class="fa-solid fa-flag-checkered fa-fw"></i> Openings</div>
                 <div class="storyline_field_hint">The first narration of a new session. With several openings, the player picks one on the Start screen; with none, the story starts blank. Used once — not kept in the running prompt.</div>
                 <div id="storyline_editor_scenarios" class="storyline_row_list"></div>
                 <div class="menu_button interactable storyline_act_add_scenario storyline_button"><i class="fa-solid fa-plus fa-fw"></i><span>Add Opening</span></div>
             </div>
+            <details class="storyline_details storyline_arc_optional" id="storyline_arc_optional">
+                <summary class="storyline_card">
+                    <div class="storyline_card_title"><i class="fa-solid fa-route fa-fw"></i> Milestones and endings<i class="fa-solid fa-chevron-down fa-fw storyline_details_chevron"></i></div>
+                    <div class="storyline_field_hint">Optional. Secrets the storyteller can't give away early, and the ways this story can close.</div>
+                </summary>
+                <div class="storyline_card" id="storyline_arc_milestones">
+                    <div class="storyline_card_title"><i class="fa-solid fa-diamond fa-fw"></i> Milestones</div>
+                    <div class="storyline_field_hint">The secrets and turning points of the story. The storyteller knows only the moment and the clues, and learns the truth when the player gets there, so it cannot give the secret away early.</div>
+                    <div id="storyline_editor_milestones" class="storyline_row_list"></div>
+                    <button type="button" class="menu_button interactable storyline_act_add_milestone storyline_button"><i class="fa-solid fa-plus fa-fw"></i><span>Add milestone</span></button>
+                    <div class="storyline_field_hint storyline_arc_full storyline_hidden"></div>
+                </div>
+                <div class="storyline_card" id="storyline_arc_endings">
+                    <div class="storyline_card_title"><i class="fa-solid fa-star fa-fw"></i> Endings</div>
+                    <div class="storyline_field_hint">The ways this story can close. The storyteller writes the final scene when the player reaches one of them.</div>
+                    <div id="storyline_editor_endings" class="storyline_row_list"></div>
+                    <button type="button" class="menu_button interactable storyline_act_add_ending storyline_button"><i class="fa-solid fa-plus fa-fw"></i><span>Add ending</span></button>
+                    <div class="storyline_field_hint storyline_arc_full storyline_hidden"></div>
+                </div>
+            </details>
+            <datalist id="storyline_editor_stat_characters"></datalist>
         </div>
 
         <!-- ================= CAST ================= -->
