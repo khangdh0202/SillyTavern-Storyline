@@ -1,6 +1,5 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
-import { chat, name1, max_context, substituteParams, getMaxPromptTokens } from '../../../../../script.js';
-import { power_user } from '../../../../../scripts/power-user.js';
+import { chat, max_context, getMaxPromptTokens } from '../../../../../script.js';
 import { IGNORE_SYMBOL } from '../../../../../scripts/constants.js';
 import {
     DEFAULT_STORYTELLER_PROMPT,
@@ -15,7 +14,7 @@ import {
 import { dropLegacyDefault } from './legacy-prompts.js';
 import { getStoryline } from './storage.js';
 import { readChatState, getChatSettings } from './chat.js';
-import { selectRelevantCharacters, getCardText, getCardBookEntries, resolveCard, truncateToTokenBudget, estimateTokens } from './characters.js';
+import { selectRelevantCharacters, getCardText, getCardBookEntries, truncateToTokenBudget, estimateTokens } from './characters.js';
 import { getUsableFunctionsForChat, getEffectiveInstruction, isFunctionCallingAvailable } from './functions.js';
 import { buildNpcSection, listNpcs, PROMPT_NPC_LIMIT } from './data.js';
 import { buildLorebookContext } from './lorebooks.js';
@@ -23,6 +22,7 @@ import { buildWorldStateContext, isWorldStateAvailable, isWorldStateFunctionActi
 import { buildDiceContext, stripDiceMarkers } from './dice-weaver-bridge.js';
 import { buildMemoryContext, RECENT_WINDOW as RECENT_SCAN_MESSAGES } from './memory-weaver-bridge.js';
 import { getHostInfo } from './host.js';
+import { fillPlayerMacros, loadPlayer } from './player.js';
 import { tr } from './i18n.js';
 
 export let lastBuildInfo = null;
@@ -37,28 +37,20 @@ const PROMPT_BUDGET_SHARE = 0.85;
 const MIN_HISTORY_BUDGET = 256;
 
 /* Cut scale — cheapest narrative loss first. Protected (never listed):
-   storyteller, functions, reminder, persona, the player's world_state sheet,
-   tail output rules. */
+   storyteller, functions, reminder, a persona description, the player's
+   world_state sheet, tail output rules. A `shrinks` step replaces its block
+   with a shorter version instead of dropping it; a block without a shorter
+   version (The Player when playing as a persona) stays whole. */
 const BUDGET_CUT_SCALE = [
     { id: 'npcs', label: 'Known NPCs' },
-    { id: 'characters', label: 'Relevant Characters (from #2)', keepFirst: true },
+    { id: 'characters', label: 'Relevant Characters (from #2)', shrinks: true },
     { id: 'lorebooks', label: 'World Lorebooks' },
     { id: 'world_state_directory', label: 'Character State Directory' },
     { id: 'memories', label: 'Story Memories' },
     { id: 'scene', label: 'Current Scene' },
     { id: 'world_time', label: 'World Time' },
+    { id: 'persona', label: 'Player Card (shortened)', shrinks: true },
 ];
-
-/* v0.2.0 (C4): the ACTIVE persona's description lives in
-   power_user.persona_description (what {{persona}} resolves to).
-   persona_descriptions is keyed by persona AVATAR, never by name1 — the old
-   name1 lookup almost never hit and fell through to the default persona
-   (wrong persona whenever a per-chat / non-default persona was active). */
-function getPersonaDescription() {
-    const active = power_user?.persona_description;
-    if (typeof active === 'string' && active.trim()) return active.trim();
-    return '';
-}
 
 /* Usable prompt window for the CURRENT API (v0.2.0 — C1). `max_context` is
    the text-completion slider only; chat completion uses
@@ -158,71 +150,29 @@ function trimHistoryToBudget(items, tokenBudget) {
     return { history: items.slice(items.length - count), truncated };
 }
 
-/* Effective player card for THIS chat: the per-chat choice (picked at chat
-   start) wins; 'storyline' mode falls back to the storyline definition and
-   legacy chats without a mode behave exactly like 'storyline'. */
-function resolvePlayerCardAvatar(storyline, chatState) {
-    const chatSettings = chatState?.settings ?? {};
-    if (chatSettings.userCardMode === 'persona') return '';
-    if (chatSettings.userCardMode === 'card') return String(chatSettings.userCardAvatar ?? '').trim();
-    return String(storyline?.userCard?.avatar ?? '').trim();
-}
-
-/* The Player section. With no player card set the section is exactly the old
- * persona block ("The player plays as ..." + persona description). With a
- * player card set, the card's description/personality become the player's
- * character sheet (per-character token cap), and the persona description is
- * kept as secondary notes. The card is never a speaker or the chat host. */
-async function buildPlayerSection(storyline, settings, chatState) {
-    const info = { avatar: '', name: '', tokens: 0, source: 'none', fallback: '', mode: 'storyline' };
-    const persona = getPersonaDescription();
-    const chatName = String(name1 ?? '').trim() || 'the player';
-    const mode = chatState?.settings?.userCardMode;
-    info.mode = mode === 'persona' || mode === 'card' ? mode : 'storyline';
-    const avatar = resolvePlayerCardAvatar(storyline, chatState);
-    let cardBody = '';
-    let cardName = '';
-
-    if (avatar) {
-        info.avatar = avatar;
-        const card = await resolveCard(avatar);
-        if (card) {
-            const cardText = getCardText(card);
-            cardName = cardText.name.trim();
-            const perBudget = Math.max(0, Number(settings.maxTokensPerCharacter) || 0);
-            const parts = [];
-            if (cardText.description.trim()) parts.push(truncateToTokenBudget(cardText.description, perBudget));
-            if (cardText.personality.trim()) {
-                const remaining = Math.max(0, perBudget - estimateTokens(parts.join('\n\n')));
-                const personality = truncateToTokenBudget(cardText.personality, remaining);
-                if (personality) parts.push(personality);
-            }
-            cardBody = parts.join('\n\n').trim();
-            info.name = cardName;
-        } else {
-            info.fallback = 'card not found — persona used instead';
-            console.warn(`[Storyline] Player card "${avatar}" was not found — falling back to the persona description.`);
-        }
+/* Block The Player. Thẻ người chơi KHÔNG BAO GIỜ là người nói hay host của chat,
+   và KHÔNG kèm gì của persona: một phiên chỉ có một người chơi.
+   `text` đã điền macro (thân thẻ được điền sẵn ở loadPlayer). `shortText` là bản
+   dùng khi prompt tràn, rỗng khi chơi bằng persona. */
+function buildPlayerSection(player) {
+    const { mode, avatar, card, name, sheet, shortSheet } = player;
+    const info = {
+        avatar,
+        name: card ? name : '',
+        tokens: card ? estimateTokens(sheet) : 0,
+        source: card ? 'card' : (sheet ? 'persona' : 'none'),
+        fallback: '',
+        mode,
+    };
+    if (avatar && !card) {
+        info.fallback = 'card not found — persona used instead';
+        console.warn(`[Storyline] Player card "${avatar}" was not found — falling back to the persona description.`);
     }
+    const intro = `The player plays as "${name}".`;
+    if (!card) return { text: sheet ? fillPlayerMacros(`${intro}\n\n${sheet}`, player) : '', shortText: '', info };
 
-    if (!cardBody && !persona) return { text: '', info };
-
-    const lines = [];
-    if (cardBody && cardName && cardName.toLowerCase() !== chatName.toLowerCase()) {
-        lines.push(`The player plays as "${cardName}" \u2014 the same person as "${chatName}" in the chat.`);
-    } else {
-        lines.push(`The player plays as "${chatName}".`);
-    }
-    if (cardBody) {
-        lines.push(`[Player character${cardName ? `: ${cardName}` : ''}]`, cardBody);
-        info.tokens = estimateTokens(cardBody);
-        info.source = 'card';
-    }
-    if (persona) {
-        lines.push(cardBody ? `Player persona notes:\n${persona}` : persona);
-        if (!cardBody) info.source = 'persona';
-    }
-    return { text: lines.join('\n\n'), info };
+    const describe = (body) => (body ? `${intro}\n\n[Player character: ${name}]\n\n${body}` : intro);
+    return { text: describe(sheet), shortText: describe(shortSheet), info };
 }
 
 export async function buildStorylineContext({ type = 'normal', options = {} } = {}) {
@@ -239,9 +189,16 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const settings = storyline.settings;
     const perspective = getChatSettings().perspective;
 
+    /* Tải TRƯỚC mọi block: chữ nào của truyện cũng có thể nhắc tới người chơi. */
+    const player = await loadPlayer(storyline, chatState);
+    const fillMacros = (text) => fillPlayerMacros(String(text ?? ''), player).trim();
+
     const sections = [];
-    const addSection = (id, title, content) => {
-        const text = substituteParams(String(content ?? '')).trim();
+    /* `isFilled`: chữ đã điền macro ở nơi dựng. Mỗi đoạn chỉ chạy macro MỘT lần:
+       chạy lại là {{setvar}} ghi hai lần và chữ do macro sinh ra bị thay tiếp. */
+    const readyText = ({ text, isFilled = false }) => (isFilled ? text.trim() : fillMacros(text));
+    const addSection = (id, title, content, isFilled = false) => {
+        const text = readyText({ text: content, isFilled });
         if (text) sections.push({ id, title, text });
     };
 
@@ -274,6 +231,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const lorebookContext = await buildLorebookContext(
         storyline,
         allHistory.slice(-LOREBOOK_SCAN_MESSAGES).map((item) => item.content),
+        player,
     );
     for (const section of lorebookContext.sections) {
         addSection('lorebooks', section.title, section.text);
@@ -298,13 +256,22 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
 
     addSection('reminder', 'Important Story Facts', storyline.aiReminder);
 
-    const playerSection = await buildPlayerSection(storyline, settings, chatState);
-    addSection('persona', 'The Player', playerSection.text);
+    const playerSection = buildPlayerSection(player);
+    addSection('persona', 'The Player', playerSection.text, true);
 
     const windowSize = Math.max(1, Number(settings.relevanceWindow) || 6);
     const recentTexts = allHistory.slice(-windowSize).map((item) => item.content);
     const { relevant, missing } = await selectRelevantCharacters(storyline, recentTexts);
-    const relevantLinks = relevant.map(({ link }) => link);
+    /* Chữ của từng nhân vật: {{char}} là tên trên thẻ của CHÍNH nhân vật đó. Ghi
+       chú được dùng ở cả Relevant Characters lẫn World Runtime State, nên điền
+       một lần ở đây rồi cả hai nơi dùng chung. */
+    const cast = relevant.map(({ link, card }) => {
+        const cardText = getCardText(card);
+        const name = fillMacros(cardText.name || link.name);
+        const fill = (text) => fillPlayerMacros(text, player, name).trim();
+        return { link: { ...link, note: fill(link.note) }, card, cardText, name, fill };
+    });
+    const relevantLinks = cast.map(({ link }) => link);
 
     /* Hoisted for the budget planner: step 2 of the cut scale rebuilds the
        characters section from these parts (keep the first character, keep
@@ -312,46 +279,46 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const characterParts = [];
     const characterPartFull = [];
     const skippedCharacters = [];
-    if (relevant.length) {
+    if (cast.length) {
         /* Only REGULAR parts count toward maxTotalCharacterTokens — full-card
            parts are user-owned and must not starve (or drive a negative
            perBudget for) the regular cast listed after them. */
         let totalUsed = 0;
-        for (const { link, card } of relevant) {
-            const cardText = getCardText(card);
+        for (const { link, card, cardText, name, fill } of cast) {
             /* Full-card links bypass every budget — the user owns the token
                cost; the real size is still counted for the planner. Regular
                links past the cap are SKIPPED (continue, not break): a later
                full card must still make it into the prompt (D1). */
             if (!link.full && totalUsed >= settings.maxTotalCharacterTokens) {
-                skippedCharacters.push(cardText.name || link.name);
+                skippedCharacters.push(name);
                 continue;
             }
             const perBudget = Math.max(0, Math.min(settings.maxTokensPerCharacter, settings.maxTotalCharacterTokens - totalUsed));
             let body = '';
-            if (link.note.trim()) body += `${link.note.trim()}\n\n`;
+            if (link.note) body += `${link.note}\n\n`;
+            const description = fill(cardText.description);
+            const personality = fill(cardText.personality);
             if (link.full) {
-                if (cardText.description.trim()) body += `${cardText.description.trim()}\n\n`;
-                if (cardText.personality.trim()) body += `[Personality & inner core]\n${cardText.personality.trim()}\n\n`;
-                if (cardText.scenario.trim()) body += `[Scenario — world & setting]\n${cardText.scenario.trim()}\n\n`;
+                if (description) body += `${description}\n\n`;
+                if (personality) body += `[Personality & inner core]\n${personality}\n\n`;
+                const scenario = fill(cardText.scenario);
+                if (scenario) body += `[Scenario — world & setting]\n${scenario}\n\n`;
                 for (const bookEntry of getCardBookEntries(card)) {
-                    body += `[Lorebook: ${bookEntry.name}]\n${bookEntry.content}\n\n`;
+                    body += `[Lorebook: ${fill(bookEntry.name)}]\n${fill(bookEntry.content)}\n\n`;
                 }
             } else {
-                if (cardText.description.trim()) body += `${truncateToTokenBudget(cardText.description, perBudget)}\n\n`;
-                if (cardText.personality.trim()) {
-                    body += truncateToTokenBudget(cardText.personality, Math.max(0, perBudget - estimateTokens(body)));
+                /* Macros are filled BEFORE the cut, so no macro is cut in half. */
+                if (description) body += `${truncateToTokenBudget(description, perBudget)}\n\n`;
+                if (personality) {
+                    body += truncateToTokenBudget(personality, Math.max(0, perBudget - estimateTokens(body)));
                 }
             }
-            const displayName = cardText.name || link.name;
-            /* No substituteParams here — addSection already applies it
-               (double substitution re-evaluated macros). */
-            const part = `[Character: ${displayName}${link.full ? ' \u2014 FULL CARD' : ''}]\n${body.trim()}`;
+            const part = `[Character: ${name}${link.full ? ' \u2014 FULL CARD' : ''}]\n${body.trim()}`;
             if (!link.full) totalUsed += estimateTokens(part);
             characterParts.push(part);
             characterPartFull.push(!!link.full);
         }
-        addSection('characters', 'Relevant Characters', characterParts.join('\n\n'));
+        addSection('characters', 'Relevant Characters', characterParts.join('\n\n'), true);
     }
 
     let trackedNames = null;
@@ -375,9 +342,10 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
         addSection(section.id, section.title, section.text);
     }
 
-    let worldStateContext = await buildWorldStateContext(storyline, chatState, relevantLinks);
+    const fillStateText = (text) => fillPlayerMacros(text, player);
+    let worldStateContext = await buildWorldStateContext(storyline, chatState, relevantLinks, fillStateText);
     for (const section of worldStateContext.sections) {
-        addSection(section.id, section.title, section.text);
+        addSection(section.id, section.title, section.text, section.isFilled);
     }
 
     const diceContext = buildDiceContext(storyline, chatState, type);
@@ -387,11 +355,11 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
 
     const outputReminderOverride = dropLegacyDefault('outputReminder', chatState.settings?.outputReminderOverride).trim();
     let tailInstructions = outputReminderOverride || storyline.aiOutputReminder.trim() || DEFAULT_OUTPUT_REMINDER;
-    tailInstructions = substituteParams(tailInstructions);
+    tailInstructions = fillPlayerMacros(tailInstructions, player);
     tailInstructions += '\n' + PERSPECTIVE_INSTRUCTIONS[perspective];
     if (activeFunctions.length) {
         const functionsReminder = storyline.functions?.reminder?.trim() || DEFAULT_FUNCTIONS_REMINDER;
-        tailInstructions += '\n\n' + substituteParams(functionsReminder);
+        tailInstructions += '\n\n' + fillPlayerMacros(functionsReminder, player);
     }
     /* Continue only means "extend the last reply" when the last message IS a
        story reply. After a tool-only turn the last message is a system
@@ -413,24 +381,25 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     let systemTokens = systemTokensOf(kept);
     const dropped = [];
 
+    /* The shorter version of each `shrinks` block. Characters: keep the first
+       CHARACTER and every FULL-card part (user-owned, D1-era contract), drop
+       the remaining regular part #2+. */
+    const shrunkBlocks = {
+        characters: { text: characterParts.filter((_, index) => index === 0 || characterPartFull[index]).join('\n\n'), isFilled: true },
+        persona: { text: playerSection.shortText, isFilled: true },
+    };
+
     if (systemTokens + MIN_HISTORY_BUDGET > contextShare) {
         for (const step of BUDGET_CUT_SCALE) {
             if (systemTokens + MIN_HISTORY_BUDGET <= contextShare) break;
             const matching = kept.filter((section) => section.id === step.id);
             if (!matching.length) continue;
-            if (step.keepFirst) {
-                /* The characters block is ONE section joined from per-character
-                   parts: "keep the first" = keep the first CHARACTER, keep every
-                   FULL-card part (user-owned, D1-era contract), and drop the
-                   remaining regular part #2+. The rebuild applies
-                   substituteParams exactly once — the raw parts were never
-                   substituted (addSection only saw the joined original). */
-                const charactersSection = matching[0];
-                const trimmedParts = characterParts.filter((_, index) => index === 0 || characterPartFull[index]);
-                const trimmedText = substituteParams(trimmedParts.join('\n\n')).trim();
-                if (trimmedText && estimateTokens(trimmedText) < estimateTokens(charactersSection.text)) {
-                    const index = kept.indexOf(charactersSection);
-                    kept[index] = { ...charactersSection, text: trimmedText };
+            if (step.shrinks) {
+                const [section] = matching;
+                const shrunkText = readyText(shrunkBlocks[step.id]);
+                if (shrunkText && estimateTokens(shrunkText) < estimateTokens(section.text)) {
+                    const index = kept.indexOf(section);
+                    kept[index] = { ...section, text: shrunkText };
                     dropped.push(step.label);
                     systemTokens = systemTokensOf(kept);
                 }
@@ -454,7 +423,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
                 const roomForWorld = contextShare - MIN_HISTORY_BUDGET - (systemTokens - estimateTokens(worldSection.text));
                 const minWorldBudget = Math.max(100, Math.min(roomForWorld, 800, estimateTokens(worldSection.text)));
                 if (roomForWorld >= 100) {
-                    const capped = await buildWorldStateContext(storyline, chatState, relevantLinks, {
+                    const capped = await buildWorldStateContext(storyline, chatState, relevantLinks, fillStateText, {
                         maxTotalCharacterTokens: minWorldBudget,
                     });
                     const preservedIds = new Set(kept.filter((section) => section.id !== 'world_state').map((section) => section.id));
@@ -466,7 +435,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
                            block exactly when the prompt was overflowing (C2). */
                         if (section.id === 'world_state') continue;
                         if (!preservedIds.has(section.id)) continue;
-                        const text = substituteParams(String(section.text ?? '')).trim();
+                        const text = readyText(section);
                         if (!text) continue;
                         const index = rebuilt.findIndex((existing) => existing.id === section.id);
                         if (index !== -1) rebuilt[index] = { id: section.id, title: section.title, text };
@@ -474,7 +443,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
                     }
                     const worldEntry = capped.sections.find((section) => section.id === 'world_state');
                     if (worldEntry) {
-                        const text = substituteParams(String(worldEntry.text ?? '')).trim();
+                        const text = readyText(worldEntry);
                         if (text) rebuilt.splice(Math.min(firstIndex === -1 ? rebuilt.length : firstIndex, rebuilt.length), 0, { id: 'world_state', title: worldEntry.title, text });
                     }
                     kept = rebuilt;

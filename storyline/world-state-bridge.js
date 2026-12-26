@@ -315,14 +315,16 @@ function flattenCustomLines(custom, prefix, out, limit) {
     }
 }
 
-function renderEntityBlock(entity, link, tokenBudget) {
-    const lines = [`[Runtime Entity: ${entity.name}]  (key: ${entity.key})`];
-    if (link?.note?.trim()) lines.push(`Story note: ${link.note.trim()}`);
-    lines.push(...renderStateLines(entity.state));
+/* `link.note` arrives with its macros already filled ({{char}} = that character),
+   so only the text around it goes through `fillMacros`. */
+function renderEntityBlock(entity, link, fillMacros, tokenBudget) {
+    const lines = [fillMacros(`[Runtime Entity: ${entity.name}]  (key: ${entity.key})`)];
+    if (link?.note) lines.push(`Story note: ${link.note}`);
+    lines.push(fillMacros(renderStateLines(entity.state).filter(Boolean).join('\n')));
     const status = typeof entity.status === 'string' && entity.status && entity.status !== 'unknown' ? `Status: ${entity.status}` : '';
 
     let text = lines.filter(Boolean).join('\n');
-    if (status) text += `\n${status}`;
+    if (status) text += `\n${fillMacros(status)}`;
     if (tokenBudget && tokenBudget > 0) {
         text = truncateToTokenBudget(text, tokenBudget);
     }
@@ -350,7 +352,9 @@ function formatDirectoryLine(entity) {
     return `- ${entity.name} \u2014 ${typeLabel} (${counts}${status})`;
 }
 
-export async function buildWorldStateContext(storyline, chatState, relevantLinks, budgetOverride = null) {
+/* `fillMacros(text)`: resolves macros for this chat's player. Sections marked
+   `isFilled` already went through it; the caller fills the others. */
+export async function buildWorldStateContext(storyline, chatState, relevantLinks, fillMacros, budgetOverride = null) {
     const info = {
         available: isWorldStateAvailable(),
         active: false,
@@ -449,7 +453,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         for (const { link, projection } of projections) {
             if (totalTokens >= totalBudget) break;
             const remaining = totalBudget - totalTokens;
-            const block = renderEntityBlock(projection, link, Math.min(perEntityBudget, remaining));
+            const block = renderEntityBlock(projection, link, fillMacros, Math.min(perEntityBudget, remaining));
             if (!block) continue;
             const tokens = estimateTokens(block);
             if (totalTokens + tokens > totalBudget) break;
@@ -468,7 +472,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         info.bridgeCalls += 1;
 
         if (userProbe.ok && userProbe.value?.ok) {
-            const block = renderEntityBlock(userProbe.value, null, Math.min(perEntityBudget, totalBudget - totalTokens));
+            const block = renderEntityBlock(userProbe.value, null, fillMacros, Math.min(perEntityBudget, totalBudget - totalTokens));
             if (block) {
                 const tokens = estimateTokens(block);
                 if (totalTokens + tokens <= totalBudget) {
@@ -514,7 +518,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
     }
 
     const seedHintLines = info.noStartingState.length
-        ? [`No sheet yet (create it with a state_update call when the character first matters): ${info.noStartingState.join(', ')}.`]
+        ? [fillMacros(`No sheet yet (create it with a state_update call when the character first matters): ${info.noStartingState.join(', ')}.`)]
         : [];
 
     if (entityBlocks.length) {
@@ -526,6 +530,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
                 ...entityBlocks,
                 ...seedHintLines,
             ].join('\n\n'),
+            isFilled: true,
         });
     } else if (seedHintLines.length) {
         /* Dead-air guard: the function is active and the cast resolved, but no
@@ -537,6 +542,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
                 'No runtime state sheets exist yet in this chat (Character State).',
                 ...seedHintLines,
             ].join('\n'),
+            isFilled: true,
         });
     }
 

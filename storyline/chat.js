@@ -1,11 +1,12 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
-import { chat, chat_metadata, clearChat, addOneMessage, substituteParams, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats } from '../../../../../script.js';
+import { chat, chat_metadata, clearChat, addOneMessage, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats, is_send_press } from '../../../../../script.js';
 import { saveMetadataDebounced } from '../../../../../scripts/extensions.js';
 import { Popup, POPUP_TYPE } from '../../../../../scripts/popup.js';
 import { getContext } from '../../../../../scripts/st-context.js';
 import { CHAT_METADATA_KEY, DEFAULT_CHAT_SETTINGS, VALID_PERSPECTIVES, PERSPECTIVES, BUILT_IN_FUNCTIONS, FUNCTION_MODES } from './constants.js';
 import { getStoryline, saveStoryline } from './storage.js';
 import { ensureStorylineHost, ensureStorylineHostCard, sanitizeChatName } from './host.js';
+import { applyPlayerCard, fillPlayerMacros, loadPlayer, resolvePlayer } from './player.js';
 import { pickSessionStart } from '../ui/start-session.js';
 import { tr } from './i18n.js';
 
@@ -180,6 +181,7 @@ async function seedScenario(chatState, choice = undefined) {
     if (!scenario) return;
 
     chatState.selectedScenarioId = scenario.id;
+    const player = await loadPlayer(storyline, chatState);
     const context = getContext();
     const message = {
         name: storyline.settings?.speakerLabel || 'Narrator',
@@ -190,7 +192,7 @@ async function seedScenario(chatState, choice = undefined) {
            chat renders message 0 through substituteParams for display only,
            so a raw "{{user}}" stayed in the saved text and went to the AI
            literally (history is never macro-substituted). */
-        mes: substituteParams(scenario.content),
+        mes: fillPlayerMacros(scenario.content, player),
         extra: { api: 'storyline', model: 'scenario', gen_id: Date.now() },
     };
     chat.push(message);
@@ -347,6 +349,23 @@ export async function detachStorylineFromCurrentChat() {
     await getContext().saveMetadata();
     toastr.info(tr('Storyline detached. This chat behaves as a normal chat again.'), 'Storyline');
     return true;
+}
+
+/* Tin người chơi vừa gửi mang tên và ảnh của thẻ. CHỈ gọi từ MESSAGE_SENT: lúc
+   đó SillyTavern chưa vẽ tin. KHÔNG BAO GIỜ gọi cho tin cũ: Memory Weaver băm cả
+   tên của từng tin, đổi tên tin cũ là nó coi như lịch sử bị sửa. */
+export async function stampPlayerMessage(messageId) {
+    const chatState = readChatState();
+    const storyline = chatState ? getStoryline(chatState.storylineId) : null;
+    if (!storyline) return;
+    if (!applyPlayerCard(chat[messageId], resolvePlayer(storyline, chatState))) return;
+
+    /* SillyTavern đã lưu chat TRƯỚC khi phát event. Gửi từ khung chat thì câu trả
+       lời sắp được sinh, lưu trễ là đủ. Còn lại là lệnh: `/send at=…` đọc lại
+       chat từ đĩa ngay sau event này (kể cả khi chèn vào cuối chat), không lưu
+       xong thì mất tên. */
+    if (is_send_press) saveChatDebounced();
+    else await saveChatConditional();
 }
 
 /* One idempotent pass over the open chat (already-labeled messages skip in

@@ -11,7 +11,7 @@ function escapeRegExp(text) {
     return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function findCard(avatar) {
+export function findCard(avatar) {
     return characters.find((card) => card?.avatar === avatar) ?? null;
 }
 

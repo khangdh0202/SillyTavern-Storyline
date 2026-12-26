@@ -7,7 +7,7 @@
 
 const LEGACY = {
     storyteller: ['6532:2b0sy7175xs'],
-    outputReminder: ['220:1qw1lbzgb46'],
+    outputReminder: ['220:1qw1lbzgb46', '273:29wvmnwuaxt'],
     functionsReminder: ['167:17u04sjibgr', '188:1kvdghupmds'],
 };
 

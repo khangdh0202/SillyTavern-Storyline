@@ -1,9 +1,9 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { getContext } from '../../../../../scripts/st-context.js';
-import { substituteParams } from '../../../../../script.js';
 import { world_info_case_sensitive, world_info_match_whole_words, parseRegexFromString } from '../../../../../scripts/world-info.js';
 import { LOREBOOK_TOKENS_MAX, LOREBOOK_TOKENS_DEFAULT } from './constants.js';
 import { estimateTokens, truncateToTokenBudget } from './characters.js';
+import { fillPlayerMacros } from './player.js';
 
 /* Linked Lorebooks (v0.1.23): Storyline chats never run SillyTavern's own
    World Info activation (the override discards its output), so this module
@@ -123,7 +123,7 @@ function getMatcher(key, caseSensitive, wholeWords) {
 function matchKeyword(scan, keyword, entry) {
     let key = String(keyword ?? '');
     /* ST substitutes macros in keys ({{user}}/{{char}} keys) before matching. */
-    if (key.includes('{{')) key = substituteParams(key);
+    if (key.includes('{{')) key = fillPlayerMacros(key, scan.player);
     key = key.trim();
     if (!key) return false;
     const caseSensitive = entry.caseSensitive ?? !!world_info_case_sensitive;
@@ -159,9 +159,10 @@ function passesProbability(entry) {
     return Math.random() * 100 < entry.probability;
 }
 
-export function activateBookEntries(entries, scanText) {
+/* `player`: from loadPlayer (player.js) — macros in keys follow this chat's player. */
+export function activateBookEntries(entries, scanText, player) {
     const raw = String(scanText ?? '');
-    const scan = { raw, lower: raw.toLowerCase() };
+    const scan = { raw, lower: raw.toLowerCase(), player };
     return entries.filter((entry) => {
         let active;
         if (entry.constant) {
@@ -179,7 +180,7 @@ export function activateBookEntries(entries, scanText) {
    Returns { sections: [{ title, text }], info: { books: [...], entries,
    tokens, missing: [...] } } — context.js turns sections into the
    `lorebooks` prompt block. */
-export async function buildLorebookContext(storyline, recentTexts) {
+export async function buildLorebookContext(storyline, recentTexts, player) {
     const links = Array.isArray(storyline?.lorebooks)
         ? storyline.lorebooks.filter((link) => link?.enabled && link.name)
         : [];
@@ -201,7 +202,7 @@ export async function buildLorebookContext(storyline, recentTexts) {
             info.missing.push(link.name);
             continue;
         }
-        const active = link.mode === 'full' ? entries : activateBookEntries(entries, scanText);
+        const active = link.mode === 'full' ? entries : activateBookEntries(entries, scanText, player);
         const cap = Math.max(100, Math.min(LOREBOOK_TOKENS_MAX, Number(link.maxTokens) || LOREBOOK_TOKENS_DEFAULT));
         /* Budget priority follows ST: the HIGHEST `order` is kept first
            (v0.2.0 — C9; the old ascending walk dropped exactly the entries

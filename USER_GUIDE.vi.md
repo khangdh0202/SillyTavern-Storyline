@@ -111,7 +111,7 @@ Quy ước của editor:
 Bấm **Play** trên một dòng của thư viện — hoặc **+** khi truyện đã có session — (hoặc `/storyline new <title|id>`). Một màn **Start session** duy nhất hiện ra:
 
 - **Pitch** của truyện, kèm banner và thể loại.
-- **You play as** — persona của bạn hoặc bất kỳ character card nào (tìm kiếm được; card mặc định của truyện nằm trên cùng và được đánh dấu).
+- **You play as** — persona của bạn hoặc bất kỳ character card nào (tìm kiếm được; card mặc định của truyện nằm trên cùng và được đánh dấu). Chọn card thì truyện gọi bạn bằng tên trên card, persona không được gửi kèm. Tin nhắn của bạn cũng mang tên và ảnh của card. Đổi người chơi giữa chừng thì chỉ tin mới đổi theo.
 - **Opening** — chọn một opening của truyện (có xem trước) hoặc **Blank start**.
 - **Start session** tạo chat; **Cancel** không tạo gì cả.
 
@@ -131,7 +131,7 @@ Gõ nhân vật của bạn làm gì; assistant hồi đáp bằng văn xuôi th
 4. Linked Lorebooks — mỗi lorebook liên kết có entry khớp là một block `Lorebook: <tên>`
 5. Chỉ thị của các function đang bật (Story Functions)
 6. Important Story Facts (reminder)
-7. **Người chơi** — persona hoặc card người chơi của bạn
+7. **Người chơi** — card người chơi của bạn, hoặc persona khi bạn không chọn card; không bao giờ gửi cả hai
 8. **Nhân vật liên quan** — cast được nhắc trong cửa sổ gần đây
 9. **NPC đã biết** — tên mà truyện đã ghi
 10. Story Memories (nếu Memory Keeper bật)
@@ -214,6 +214,8 @@ Cách hoạt động ở mỗi lần generate:
 - Cửa sổ truyện gần đây (N tin nhắn cuối, N = *Name scan* ở Extras → Context Budget) được quét tìm tên/alias. Chỉ nhân vật khớp — cộng những nhân vật bật **Always** — được nạp (có cache) và chèn vào.
 - Mỗi block nhân vật bị cắt theo *Tokens per character*; tổng bị giới hạn bởi *Total character tokens*.
 - **Full** tắt cả hai giới hạn **cho riêng nhân vật đó**: description, personality, scenario và các entry lorebook nhúng (đang bật) của card được chèn nguyên văn. Dòng cast hiện chi phí token thật. Nâng context của model nếu cần — `/storyline debug` hiện chip đỏ khi cửa sổ vẫn quá nhỏ. Card Full không bao giờ bị planner cắt và không ăn budget của các nhân vật khác.
+- `{{char}}` trong card hoặc ghi chú của một nhân vật là tên nhân vật đó; `{{user}}` là người chơi.
+- Card người chơi luôn được gửi trọn. Chỉ khi prompt không vừa mới bị cắt theo *Tokens per character*.
 - Card người chơi **không bao giờ** bị quét như cast; host card **không bao giờ** được resolve thành thực thể.
 - Panel **Cast** trong Hub hiện người chơi (có nút **Change** cho chat này), nhân vật liên kết, alias, ghi chú và nút seed 🌱 (khi có Character State).
 

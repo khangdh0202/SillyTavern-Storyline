@@ -111,7 +111,7 @@ Editor conventions:
 Press **Play** on a library row — or **+** when the story already has sessions — (or `/storyline new <title|id>`). One **Start session** screen appears:
 
 - **Pitch** of the story, with banner and category.
-- **You play as** — your persona or any character card (searchable; the story's default is on top and marked).
+- **You play as** — your persona or any character card (searchable; the story's default is on top and marked). Pick a card and the story calls you by the name on that card; your persona is not sent along. Your messages carry the card's name and picture too. Changing the player mid-session only affects new messages.
 - **Opening** — pick one of the story's openings (with preview) or **Blank start**.
 - **Start session** creates the chat; **Cancel** creates nothing.
 
@@ -131,7 +131,7 @@ Type what your character does; the assistant replies with narrative prose — pl
 4. Linked Lorebooks — one `Lorebook: <name>` block per linked book with matching entries
 5. Active functions' instructions (Story Functions)
 6. Important Story Facts (reminder)
-7. **The Player** — your persona or player card
+7. **The Player** — your player card, or your persona when you play without one; never both
 8. **Relevant Characters** — cast mentioned in the recent window
 9. **Known NPCs** — names the story has recorded
 10. Story Memories (if Memory Keeper is on)
@@ -214,6 +214,8 @@ How it works on every generation:
 - The recent story window (the latest messages, N = *Name scan* under Extras → Context Budget) is scanned for names/aliases. Only matched characters — plus those marked **Always** — are loaded (cached) and injected.
 - Each character block is trimmed to *Tokens per character*; the total is capped by *Total character tokens*.
 - **Full** turns both caps off **for that character**: description, personality, scenario and the card's enabled embedded lorebook entries go in verbatim. The row shows the real token cost. Raise the model's context if needed — `/storyline debug` shows a red overflow chip when the window is still too small. Full cards are never trimmed by the budget planner and never eat the budget of the other cast.
+- `{{char}}` in a character's card or note is that character's name; `{{user}}` is the player.
+- The player card is always sent whole. It is trimmed to *Tokens per character* only when the prompt would not fit.
 - The player card is **never** scanned as cast; the host card is **never** resolved as an entity.
 - The Hub's **Cast** panel shows the player (with **Change** for this chat), the linked characters, aliases, notes and the 🌱 seed button (when Character State is installed).
 

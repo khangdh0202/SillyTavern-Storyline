@@ -24,6 +24,7 @@ import { name1 } from '../../../../../script.js';
 import { getActiveFunctionsForChat } from './functions.js';
 import { estimateTokens } from './tokens.js';
 import { listNpcs } from './data.js';
+import { resolvePlayer } from './player.js';
 
 const MEMORY_KEEPER_FUNCTION_ID = 'memory_keeper';
 /* Matches Memory Weaver's own store cap (settings.maxEntries, UI max 500):
@@ -65,8 +66,10 @@ export function isMemoryKeeperFunctionActive(storyline, chatState) {
     return getActiveFunctionsForChat(storyline, chatState).some((fn) => fn.def.id === MEMORY_KEEPER_FUNCTION_ID);
 }
 
-function collectEntityNames(relevantLinks = []) {
-    const names = new Set(['user', '{{user}}']);
+/* Giữ CẢ tên persona lẫn tên người chơi: ký ức ghi từ những tin
+   mang tên persona vẫn nằm dưới tên đó. Chỉ để khớp, KHÔNG vào prompt. */
+function collectEntityNames(playerName, relevantLinks = []) {
+    const names = new Set(['user', '{{user}}', playerName.toLowerCase()]);
     if (name1) names.add(String(name1).trim().toLowerCase());
     for (const link of relevantLinks) {
         if (link?.name) names.add(String(link.name).trim().toLowerCase());
@@ -227,7 +230,7 @@ export async function buildMemoryContext(storyline, chatState, relevantLinks = [
 
     info.active = true;
     const api = getApi();
-    const names = collectEntityNames(relevantLinks);
+    const names = collectEntityNames(resolvePlayer(storyline, chatState).name, relevantLinks);
 
     let lines = [];
     let used = 0;

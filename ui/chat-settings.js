@@ -13,6 +13,7 @@ import {
     startStorylineChat,
     detachStorylineFromCurrentChat,
 } from '../storyline/chat.js';
+import { resolvePlayer } from '../storyline/player.js';
 import { getStoryline } from '../storyline/storage.js';
 import { getActiveFunctionsForChat, getUsableFunctionsForChat, isFunctionCallingAvailable, isApiOffline, isFunctionPaused } from '../storyline/functions.js';
 import { getIntegrationStatus, describeIntegrationStatus, getIntegrationAction, INTEGRATION_STATES } from '../storyline/integrations.js';
@@ -806,28 +807,20 @@ function renderCast(root, storyline) {
     if (!container) return;
     container.replaceChildren();
 
-    const cards = getContext().characters ?? [];
-    const chatSettings = getChatSettings();
-    const playerMode = chatSettings.userCardMode === 'persona' || chatSettings.userCardMode === 'card' ? chatSettings.userCardMode : 'storyline';
-    const playerAvatar = playerMode === 'persona'
-        ? ''
-        : playerMode === 'card'
-            ? String(chatSettings.userCardAvatar ?? '')
-            : String(storyline.userCard?.avatar ?? '');
-    const playerCard = playerAvatar ? cards.find((card) => card?.avatar === playerAvatar) : null;
+    const { mode: playerMode, avatar: playerAvatar, card: playerCard, name: playerName } = resolvePlayer(storyline, readChatState());
     const playerRow = makeEl('div', 'storyline_hub_cast_row storyline_hub_cast_player');
     const playerAvatarBox = makeEl('div', 'storyline_hub_cast_avatar');
     if (playerCard) {
         const img = document.createElement('img');
         img.src = getThumbnailUrl('avatar', playerAvatar);
-        img.alt = String(playerCard.name ?? tr('Player'));
+        img.alt = playerName;
         playerAvatarBox.append(img);
     } else {
         playerAvatarBox.append(makeEl('i', 'fa-solid fa-user-astronaut fa-fw'));
     }
     const playerInfo = makeEl('div', 'storyline_hub_cast_info');
     const playerNameRow = makeEl('div', 'storyline_hub_cast_name');
-    playerNameRow.append(makeEl('span', '', playerCard?.name ?? (playerAvatar || tr('Persona (default)'))));
+    playerNameRow.append(makeEl('span', '', playerCard ? playerName : (playerAvatar || tr('Persona (default)'))));
     playerNameRow.append(buildChip({ icon: 'fa-solid fa-user', label: tr('Player'), tone: 'gold' }));
     playerInfo.append(playerNameRow);
     const personaName = getContext().name1 ?? 'User';

@@ -118,6 +118,7 @@ export const DEFAULT_OUTPUT_REMINDER = [
     'Write only the next part of the story: plain prose, with spoken dialogue in double quotes.',
     'Do not write {{user}}\'s words, actions, thoughts or decisions; stop at a moment where {{user}} can respond.',
     'No character-name prefixes, headings, analysis or out-of-story commentary.',
+    'Exception: if the player\'s last message is a question to you as the storyteller, answer it first in one or two plain sentences, then continue the story.',
 ].join('\n');
 
 export const PERSPECTIVE_INSTRUCTIONS = {

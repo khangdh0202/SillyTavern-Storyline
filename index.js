@@ -1,7 +1,7 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { eventSource, event_types } from '../../../../script.js';
 import { initGenerationHooks } from './storyline/generation.js';
-import { relabelNarrativeMessage, isStorylineChat } from './storyline/chat.js';
+import { relabelNarrativeMessage, stampPlayerMessage, isStorylineChat } from './storyline/chat.js';
 import { registerSlashCommands } from './storyline/commands.js';
 import { registerStorylineTools } from './storyline/functions.js';
 import { seedCastStatesForActiveChat } from './storyline/world-state-bridge.js';
@@ -53,6 +53,15 @@ jQuery(() => {
            recorded by the name-generator tool during generation, so refresh
            after every reply and after each generation ends. */
         eventSource.on(event_types.MESSAGE_RECEIVED, refreshChatSettingsButton);
+        /* makeFirst: PHẢI chạy trước Memory Weaver, nó băm cả tên trên tin ngay
+           trong event này. SillyTavern chờ xong mới vẽ tin. */
+        eventSource.makeFirst(event_types.MESSAGE_SENT, async (messageId) => {
+            try {
+                await stampPlayerMessage(Number(messageId));
+            } catch (error) {
+                console.error('[Storyline] Failed to put the player card on the sent message:', error);
+            }
+        });
         /* A model that types a tool call as text ("state_update({...}) =>
            OK") changes nothing — tell the player instead of letting the
            fake "OK" pass for a real update. */
