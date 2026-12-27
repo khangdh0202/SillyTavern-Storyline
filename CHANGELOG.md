@@ -4,10 +4,11 @@
 
 All notable changes to this project. Versions match `manifest.json`.
 
-## [0.5.2] — Unreleased
+## [0.5.2] — 2026-12-27
 
 ### Fixed
 - A reply shows the storyteller's name from its first moment. With streaming on, it showed the name of the character card until the AI had finished writing.
+- Editor: the *Remove* button of an add-on no longer runs out of the window. Add-on names in the Editor and the Hub stay on one line when there is room.
 
 ## [0.5.1] — 2026-12-27
 

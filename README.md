@@ -81,7 +81,7 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 - 🌐 **English or Vietnamese UI** — switch in the Story Library title bar or with `/storyline lang en|vi` (English by default; prompts sent to the AI stay English).
 - 🌗 **Follows your theme** — every Storyline window uses your SillyTavern theme colors, light or dark.
 - 🎭 **Perspective per chat** — first, second (default) or third person, switchable mid-story from the Hub or `/storyline perspective 2`.
-- 🧠 **Token-smart** — relevance-scanned character blocks, budget truncation, a context budget planner that always fits the model's real prompt window (with a `## Prompt Budget` note when blocks are cut), the last 30 recorded NPCs in the prompt with the full registry kept in the chat file, tiered memory recall — `/storyline debug` shows the exact block order, token sizes and any budget cuts, with a Copy button for the flattened prompt.
+- 🧠 **Token-smart** — relevance-scanned character blocks, budget truncation, a context budget planner that trims what it can to fit the model's real prompt window (with a `## Prompt Budget` note when blocks are cut), the last 30 recorded NPCs in the prompt with the full registry kept in the chat file, tiered memory recall — `/storyline debug` shows the exact block order, token sizes and any budget cuts, with a Copy button for the flattened prompt.
 - 🖼 **Yours to shape** — story banners (used as the story's chat avatar), multiple openings, a custom narration style per story and per chat, expandable editors with live token counters, a readiness checklist.
 - 🤝 **Sandboxed integrations** — world state reads are projections; state changes happen only through Character State's own tools; dice randomness comes only from Dice Weaver; the AI never writes memories itself.
 

@@ -4,10 +4,11 @@
 
 Những thay đổi đáng chú ý. Số phiên bản khớp với `manifest.json`.
 
-## [0.5.2] — Chưa phát hành
+## [0.5.2] — 2026-12-27
 
 ### Sửa lỗi
 - Câu trả lời mang tên người kể ngay từ lúc hiện ra. Trước đây khi bật streaming, nó hiện tên thẻ nhân vật cho tới lúc AI viết xong.
+- Editor: nút *Remove* của tiện ích không còn tràn ra ngoài cửa sổ. Tên tiện ích trong Editor và Hub nằm trên một dòng khi đủ chỗ.
 
 ## [0.5.1] — 2026-12-27
 

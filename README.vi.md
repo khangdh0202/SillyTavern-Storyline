@@ -81,7 +81,7 @@ Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - 🌐 **Giao diện tiếng Anh hoặc tiếng Việt** — đổi ở thanh tiêu đề Thư viện truyện hoặc bằng `/storyline lang en|vi` (mặc định tiếng Anh; prompt gửi cho AI luôn là tiếng Anh).
 - 🌗 **Theo theme của bạn** — mọi cửa sổ Storyline dùng màu theme SillyTavern, sáng hay tối.
 - 🎭 **Góc nhìn theo chat** — ngôi 1, ngôi 2 (mặc định) hay ngôi 3, đổi giữa truyện từ Hub hoặc `/storyline perspective 2`.
-- 🧠 **Tiết kiệm token** — block nhân vật quét theo độ liên quan, cắt theo budget, **budget planner luôn giữ prompt vừa cửa sổ prompt thật của model** (có ghi chú `## Prompt Budget` khi phải cắt), 30 NPC mới nhất vào prompt còn toàn bộ registry lưu trong file chat, recall trí nhớ theo tầng — `/storyline debug` hiện đúng thứ tự block, số token và các lần cắt budget, kèm nút Copy cho prompt đã flatten.
+- 🧠 **Tiết kiệm token** — block nhân vật quét theo độ liên quan, cắt theo budget, **budget planner cắt bớt phần cắt được để prompt vừa cửa sổ thật của model** (có ghi chú `## Prompt Budget` khi phải cắt), 30 NPC mới nhất vào prompt còn toàn bộ registry lưu trong file chat, recall trí nhớ theo tầng — `/storyline debug` hiện đúng thứ tự block, số token và các lần cắt budget, kèm nút Copy cho prompt đã flatten.
 - 🖼 **Theo ý bạn** — banner truyện (làm avatar của truyện trong chat), nhiều opening, narration style tuỳ chỉnh theo truyện và theo chat, editor mở rộng với bộ đếm token trực tiếp, danh sách readiness.
 - 🤝 **Tích hợp có kiểm soát** — đọc world state chỉ là chiếu dữ liệu; thay đổi state chỉ qua tool của Character State; độ ngẫu nhiên xúc xắc chỉ từ Dice Weaver; AI không bao giờ tự ghi memories.
 
