@@ -137,7 +137,6 @@ export default {
     'Use built-in style': 'Dùng phong cách có sẵn',
     'Done': 'Xong',
     'Back to editor': 'Quay lại trình soạn thảo',
-    'Functions are in alpha and subject to breaking changes: behavior, settings and stored data may change as the feature evolves.': 'Chức năng đang ở bản alpha và có thể thay đổi lớn: hành vi, cài đặt và dữ liệu lưu có thể đổi khi tính năng phát triển.',
     'No functions added': 'Chưa thêm chức năng nào',
     'Functions are real tools the story AI can call while writing. Only functions you add here exist in this storyline\'s chats.': 'Chức năng là công cụ thật mà AI của truyện có thể gọi khi viết. Chỉ những chức năng bạn thêm ở đây mới có trong các chat của storyline này.',
     'Pick a mode to <b>add</b> a function: <b>Off by default</b> / <b>On by default</b> set how new chats start (players can switch it in the Story Hub). <b>Always on</b> locks it on. <b>Remove</b> takes it out of this storyline.': 'Chọn một chế độ để <b>thêm</b> chức năng: <b>Mặc định tắt</b> / <b>Mặc định bật</b> quyết định chat mới bắt đầu thế nào (người chơi đổi được trong Story Hub). <b>Luôn bật</b> khoá ở trạng thái bật. <b>Gỡ</b> bỏ chức năng khỏi storyline này.',
@@ -158,7 +157,6 @@ export default {
     'Ready': 'Sẵn sàng',
     'Add-ons': 'Tiện ích',
     'The current model or API does not support function calling — tool add-ons are paused right now (context-only ones still work).': 'Model hoặc API hiện tại không hỗ trợ function calling — các tiện ích dạng tool đang tạm dừng lúc này (tiện ích chỉ thêm ngữ cảnh vẫn hoạt động).',
-    'Add-ons are in alpha and may change as companion integrations evolve.': 'Tiện ích đang ở bản alpha và có thể thay đổi khi các extension đi kèm phát triển.',
     'Default card for you (the player) in new sessions — you can confirm or change it on the Start screen. Its description becomes your character sheet; it never speaks.': 'Thẻ mặc định cho bạn (người chơi) ở phiên mới — bạn có thể xác nhận hoặc đổi ở màn Bắt đầu. Mô tả của thẻ thành hồ sơ nhân vật của bạn; thẻ này không bao giờ nói.',
     'Existing character cards that live in this world. They never take turns: a character enters the prompt only when its name (or an alias) appears in recent messages, trimmed to the budget. <b>Always in prompt</b> = never skipped; <b>Send whole card</b> = untrimmed, including embedded lorebook. Order is priority: when the prompt runs short, characters higher in the list are kept first.': 'Các thẻ nhân vật có sẵn sống trong thế giới này. Họ không có lượt nói riêng: một nhân vật chỉ vào prompt khi tên (hoặc biệt danh) xuất hiện trong tin nhắn gần đây, và được cắt theo ngân sách. <b>Luôn trong prompt</b> = không bao giờ bỏ qua; <b>Gửi cả thẻ</b> = giữ nguyên không cắt, gồm cả lorebook đi kèm. Thứ tự là độ ưu tiên: khi prompt thiếu chỗ, nhân vật đứng trên được giữ lại trước.',
     'Tools and companion integrations the story AI can use: NPC name generator, world state, dice, memories. Most need a companion extension.': 'Công cụ và tích hợp đi kèm mà AI của truyện có thể dùng: đặt tên NPC, trạng thái thế giới, xúc xắc, ký ức. Phần lớn cần một extension đi kèm.',
@@ -174,7 +172,6 @@ export default {
     'Tool-based add-ons need a model that supports function calling. When a tool is unavailable, its guidance still appears but the AI is told not to fake tool results.': 'Tiện ích dạng tool cần model hỗ trợ function calling. Khi tool không dùng được, hướng dẫn vẫn hiện nhưng AI được dặn không giả kết quả tool.',
     '<b>Custom instruction</b> (in Advanced mode, under ⋯) replaces the default guidance for that add-on. Real game mechanics (combat formulas, economies, win conditions) belong in <b>Game mechanics</b> on the Extras tab.': '<b>Chỉ dẫn tuỳ chỉnh</b> (ở chế độ Nâng cao, trong nút ⋯) thay thế hướng dẫn mặc định của tiện ích đó. Cơ chế game thật (công thức chiến đấu, kinh tế, điều kiện thắng) đặt ở <b>Cơ chế game</b> trong tab Mở rộng.',
     'Use Always on only when the story depends on the add-on. Otherwise prefer On by default so players keep the choice.': 'Chỉ dùng Luôn bật khi truyện phụ thuộc vào tiện ích. Còn lại nên chọn Mặc định bật để người chơi giữ quyền chọn.',
-    'Add-ons are in alpha and subject to breaking changes: behavior, settings and stored data may change as the feature evolves.': 'Tiện ích đang ở bản alpha và có thể thay đổi lớn: hành vi, cài đặt và dữ liệu lưu có thể đổi khi tính năng phát triển.',
 
     /* Arc tab */
     'Arc': 'Mạch truyện',

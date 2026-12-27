@@ -764,27 +764,6 @@ body.storyline-active #rm_button_selected_ch {
     line-height: 1.45;
 }
 
-.storyline_theme .storyline_alpha_chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: 8px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    background: rgba(250, 204, 21, 0.16);
-    color: var(--stl-warning, #facc15);
-    border: 1px solid rgba(250, 204, 21, 0.35);
-}
-
-.storyline_theme .storyline_subview_banner_warning {
-    border-color: rgba(250, 204, 21, 0.45);
-    background: rgba(250, 204, 21, 0.08);
-    color: #fde68a;
-}
-
 .storyline_theme .storyline_tip_row {
     display: flex;
     align-items: flex-start;
@@ -4056,21 +4035,6 @@ body.storyline-ui-simple .storyline_advanced_only {
 
 .storyline_addon_badge_action:hover {
     filter: brightness(1.18);
-}
-
-.storyline_alpha_footnote {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--stl-border-soft);
-    font-size: 0.78rem;
-    color: var(--stl-text-dim);
-}
-
-.storyline_alpha_bottom {
-    margin-top: 12px;
 }
 
 .storyline_function_editor_label {
