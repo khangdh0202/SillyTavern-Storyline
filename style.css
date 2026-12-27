@@ -800,6 +800,7 @@ body.storyline-active #rm_button_selected_ch {
 
 .storyline_theme .storyline_function_row .storyline_row_header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
 }
@@ -3566,6 +3567,7 @@ body.storyline-active #rm_button_selected_ch {
 
 .storyline_function_toggle_name {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     font-weight: 600;
