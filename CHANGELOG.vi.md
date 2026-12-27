@@ -4,6 +4,17 @@
 
 Những thay đổi đáng chú ý. Số phiên bản khớp với `manifest.json`.
 
+## [0.5.1] — 2026-12-27
+
+### Sửa lỗi
+- **Gỡ truyện thì câu trả lời của AI lấy lại tên cũ.** Trước đây chúng giữ luôn tên *Narrator*. Chat đã gắn truyện từ trước bản này thì câu trả lời lấy tên nhân vật của chat.
+- Tài liệu không còn bảo thư mục extension phải tên `Storyline`. Cài từ link sẽ tạo thư mục `SillyTavern-Storyline`, và chạy bình thường.
+
+### Thay đổi
+- Tiện ích không còn ghi là bản alpha.
+- Extension khai rõ là cần SillyTavern từ 1.18.0.
+- README nói đúng những gì được gửi tới AI và khi nào kết nối tới GitHub.
+
 ## [0.5.0] — 2026-12-27
 
 ### Cột mốc và kết cục

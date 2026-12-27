@@ -4,6 +4,17 @@
 
 All notable changes to this project. Versions match `manifest.json`.
 
+## [0.5.1] — 2026-12-27
+
+### Fixed
+- **Detaching a story gives the AI's replies their old names back.** They used to keep the name *Narrator*. In a chat attached before this version, the replies take the name of the chat's character.
+- The guides no longer say that the extension folder must be named `Storyline`. Installing from the link creates `SillyTavern-Storyline`, and that works.
+
+### Changed
+- Add-ons are no longer marked as alpha.
+- The extension now declares that it needs SillyTavern 1.18.0 or newer.
+- The README says exactly what is sent to your AI and when GitHub is contacted.
+
 ## [0.5.0] — 2026-12-27
 
 ### Milestones and endings

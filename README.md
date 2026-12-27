@@ -34,11 +34,11 @@ Each secret of a story goes into a **milestone**: the moment that opens it, a fe
 
 <p align="center"><img src="docs/screenshots/ending-card.webp" alt="The last lines of a story and its ending card: 2 of 3 milestones, two of three endings found" width="400"></p>
 
-## What's new in v0.5.0
+## What's new in v0.5
 
 - **Milestones and endings** — give a story secrets the AI does not know yet, and ways to close.
 - **Play as the card you pick** — the story calls you by the name on the card, your messages carry its name and picture, and your persona is no longer sent along.
-- **Fixes** — `{{char}}` in a character's card is that character's name, and text stats from Character State reach the AI as text.
+- **Fixes** — `{{char}}` in a character's card is that character's name, and text stats from Character State reach the AI as text. Since 0.5.1, detaching a story gives the AI's replies their old names back.
 
 Every version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -62,18 +62,19 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 - **Smart character injection** — linked characters are lightweight references. Each turn, only characters mentioned in the recent story window are loaded (cached) and injected, each capped by a per-character and total token budget. A story works perfectly with zero linked characters.
 - **Story Hub** — a live dashboard button next to the chat input: journey, prompt budget bar, perspective (1st/2nd/3rd person), add-on toggles, cast, recorded NPCs and per-chat prompt overrides.
 - **Sessions with real names** — chats are named `"<Story Title> #<session number>"`, the story banner becomes the chat's avatar, and the "Narrator" chip replaces the host card's name.
-- **Built-in add-ons (alpha)** — Character Name Generator (with a real tool), World State, Dice Roller, Memory Keeper. Toggle per story, per chat.
+- **Built-in add-ons** — Character Name Generator (with a real tool), World State, Dice Roller, Memory Keeper. Toggle per story, per chat.
 
-<p align="center"><img src="docs/screenshots/story-hub.webp" alt="Storyline Story Hub" width="360"></p>
+<p align="center"><img src="docs/screenshots/story-hub.webp" alt="Storyline Story Hub" width="560"></p>
 
-<p align="center"><em>The Story Hub: perspective, prompt budget and per-chat add-on toggles.</em></p>
+<p align="center"><em>The Story Hub: the milestones of the session, the prompt budget and the perspective.</em></p>
 
 ## Design principles
 
 - **Independent by default.** Storyline is the definition/narration layer. The three companion extensions — Character State, Dice Weaver, Memory Weaver — are optional data sources. Missing any of them: the story runs exactly the same, no crash, no junk sections in the prompt. No cross-imports, ever (only documented `globalThis` APIs).
 - **No fake narrator entity.** The host card stores the chat. It is never resolved, injected, or referenced in any prompt block.
 - **Prompt override with guardrails.** Quiet prompts, group chats, and other extensions' raw generations are never hijacked. Dry runs still override (accurate token counting). Other extensions' normal chats are untouched.
-- **Everything is data.** Imports are `JSON.parse` + schema normalization. Storyline definitions live in your settings; per-chat state lives in chat metadata. Nothing leaves your machine.
+- **Everything is data.** Imports are `JSON.parse` + schema normalization. Storyline definitions live in your settings; per-chat state lives in chat metadata.
+- **No server of its own.** Storyline collects nothing. Your story goes only to the AI you connected in SillyTavern, like any normal chat. When that AI uses a Storyline tool (naming a new character, reaching a milestone), SillyTavern sends it one more request to continue. If it asks for a name without suggesting one, Storyline sends one short request for it. The Install and Update buttons for companion extensions download from GitHub.
 
 ## Highlights
 
@@ -103,14 +104,14 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 
 **Option 2 — manual:**
 
-Clone or copy the repository into an extensions folder, then reload SillyTavern (F5):
+Clone the repository with git into an extensions folder, then reload SillyTavern (F5):
 
-- Per user: `data/<user-handle>/extensions/Storyline`
-- All users: `public/scripts/extensions/third-party/Storyline`
+- Per user: `data/<user-handle>/extensions/SillyTavern-Storyline`
+- All users: `public/scripts/extensions/third-party/SillyTavern-Storyline`
 
 **Updating to a new version:** Extensions panel → **Manage extensions** → *Update* (or `git pull` inside the extension folder), then reload the page (F5). Story definitions live in your settings file and per-chat state lives in chat files — an update never touches them.
 
-**Troubleshoot:** if the golden book button doesn't appear — check the browser console (F12) for `[Storyline]` messages, confirm the folder name is exactly `Storyline`, and confirm the extension is listed in the Extensions panel.
+**Troubleshoot:** if the golden book button doesn't appear — check the browser console (F12) for `[Storyline]` messages, and confirm the extension is listed and enabled in Extensions panel → **Manage extensions**.
 
 ## Documentation
 

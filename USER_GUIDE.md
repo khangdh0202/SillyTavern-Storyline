@@ -41,7 +41,7 @@ There are **two layers** of data, and understanding them explains most of how St
 
 - One storyline definition can power **many sessions**: every **Start** creates a new chat named `<Story Title> #N`.
 - Editing a story never changes history in existing sessions — most edits (plot, prompts, cast) apply from the next message on.
-- **Attaching** a storyline to an existing chat keeps the chat and its history; **detaching** removes only the Storyline key and the chat becomes a normal chat again.
+- **Attaching** a storyline to an existing chat keeps the chat and its history; only the name on the AI's replies changes, to the story's speaker label (*Narrator* by default). **Detaching** puts the old names back and removes the Storyline key, and the chat becomes a normal chat again.
 
 ## 2. Getting started
 1. Install the extension (see the [README](README.md)) and reload SillyTavern (F5).
@@ -144,7 +144,7 @@ Behind the scenes a dedicated, hidden **host card** named after the story holds 
 
 **Attach** (`/storyline attach <title|id>`, or *Attach…* in the Library) connects a storyline to your **current** chat, keeping all history. If the story has several openings and the chat is empty, a picker appears (*Start blank* skips it).
 
-**Detach** (`/storyline detach`, or Hub → Advanced → Detach from this chat) asks for confirmation, then removes only the Storyline metadata; the chat and its history stay.
+**Detach** (`/storyline detach`, or Hub → Advanced → Detach from this chat) asks for confirmation, then removes the Storyline metadata and puts the old names back on the AI's replies; the chat and its history stay. In a chat attached before 0.5.1 the replies take the name of the chat's character.
 
 ## 6. Playing: what the Storyteller does
 
@@ -305,7 +305,7 @@ Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Edito
 | Story NPCs | chat-local variable `storylineState` (inside the chat file) |
 | Host cards | normal character cards, `storyline-host-<id>` internal flag, content never used |
 
-Detaching removes only the metadata key. Deleting a storyline leaves chats intact unless you tick the cleanup option in the confirmation. Everything stays on your machine.
+Detaching removes the metadata key and gives the AI's replies their old names back. Deleting a storyline leaves chats intact unless you tick the cleanup option in the confirmation. All of it is stored in your own SillyTavern.
 
 ## 17. Optional integrations
 
@@ -344,13 +344,12 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 - **Stat milestones** need Character State and a number stat; without them they wait, and the **Check** tab says what is missing. You can still mark them by hand.
 - **Linked lorebooks** do not support position/depth injection, recursion, vector matching, per-entry scan depth, sticky/cooldown or inclusion groups.
 - **Token budgets** are estimates weighted by script (~4 chars/token for English; Vietnamese, Chinese, Japanese, Korean and other scripts count more) — deliberate, no async tokenizer in the hot path.
-- **Relabel-on-render** fixes the "Narrator" chip only on newly rendered messages; attaching mid-chat leaves old chips until they re-render.
 - **Legacy sessions**: chats created before the single-file naming flow may hold orphan `<host> - <timestamp>` files (delete manually); dense add-on-toggle maps keep later-added add-ons off until a new session is created.
 - Tool-call recursion is bounded by SillyTavern's `RECURSE_LIMIT` (5); the name generator's text fallback inherits the current API/preset and can fail on reasoning models with a small completion budget.
 
 ## 19. FAQ & troubleshooting
 
-**The golden book button doesn't appear.** Check the browser console (F12) for `[Storyline]` messages; confirm the folder is exactly `Storyline` and listed in the Extensions panel; reload with F5 (ES module caching is aggressive).
+**The golden book button doesn't appear.** Check the browser console (F12) for `[Storyline]` messages; confirm Storyline is listed and enabled in Extensions panel → **Manage extensions**; reload with F5 (ES module caching is aggressive).
 
 **The assistant speaks with labels like `Name:`.** That's the model drifting from the output rules. Try a stronger Narration Style, an Output Reminder override, or remind it once in chat.
 

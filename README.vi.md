@@ -34,11 +34,11 @@ Mỗi bí mật của truyện nằm trong một **cột mốc**: khoảnh khắ
 
 <p align="center"><img src="docs/screenshots/ending-card.webp" alt="Những dòng cuối của truyện và thẻ kết cục: 2 trên 3 cột mốc, đã thấy hai trên ba kết cục" width="400"></p>
 
-## Có gì mới ở v0.5.0
+## Có gì mới ở v0.5
 
 - **Cột mốc và kết cục** — truyện có những bí mật mà AI chưa biết, và có cách để khép lại.
 - **Chọn thẻ nào thì mang tên thẻ đó** — truyện gọi bạn bằng tên trên thẻ, tin nhắn của bạn mang tên và ảnh của thẻ, còn persona không bị gửi kèm nữa.
-- **Sửa lỗi** — `{{char}}` trong thẻ của nhân vật là tên của chính nhân vật đó, và chỉ số dạng chữ của Character State tới AI đúng là chữ.
+- **Sửa lỗi** — `{{char}}` trong thẻ của nhân vật là tên của chính nhân vật đó, và chỉ số dạng chữ của Character State tới AI đúng là chữ. Từ 0.5.1, gỡ truyện thì câu trả lời của AI lấy lại tên cũ.
 
 Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
@@ -62,18 +62,19 @@ Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - **Chèn nhân vật thông minh** — nhân vật liên kết chỉ là tham chiếu nhẹ. Mỗi lượt, chỉ những nhân vật được nhắc trong cửa sổ truyện gần đây mới được nạp (có cache) và chèn vào, mỗi người giới hạn token riêng và tổng chung. Truyện chạy hoàn hảo với **không** nhân vật liên kết nào.
 - **Story Hub** — nút dashboard trực tiếp cạnh ô nhập chat: hành trình, thanh prompt budget, góc nhìn (ngôi 1/2/3), công tắc tiện ích, cast, NPC đã ghi và override prompt theo chat.
 - **Session có tên thật** — chat được đặt tên `"<Tên Truyện> #<số session>"`, banner truyện thành avatar của chat, chip "Narrator" thay tên host card.
-- **Tiện ích có sẵn (alpha)** — Character Name Generator (có tool thật), World State, Dice Roller, Memory Keeper. Bật/tắt theo truyện, theo chat.
+- **Tiện ích có sẵn** — Character Name Generator (có tool thật), World State, Dice Roller, Memory Keeper. Bật/tắt theo truyện, theo chat.
 
-<p align="center"><img src="docs/screenshots/story-hub.webp" alt="Storyline Story Hub" width="360"></p>
+<p align="center"><img src="docs/screenshots/story-hub.webp" alt="Storyline Story Hub" width="560"></p>
 
-<p align="center"><em>Story Hub: ngôi kể, ngân sách prompt và bật/tắt tiện ích cho từng chat.</em></p>
+<p align="center"><em>Story Hub: các mốc của phiên chơi, ngân sách prompt và ngôi kể.</em></p>
 
 ## Triết lý thiết kế
 
 - **Độc lập mặc định.** Storyline là lớp định nghĩa/thuật chuyện. Ba extension bạn bè — Character State, Dice Weaver, Memory Weaver — là nguồn dữ liệu tuỳ chọn. Thiếu cái nào: truyện vẫn chạy y nguyên, không crash, không section rác trong prompt. Không import chéo bao giờ (chỉ đọc `globalThis` API đã tài liệu hoá).
 - **Không có thực thể narrator giả.** Host card chỉ để lưu chat. Nó không bao giờ được resolve, chèn hay nhắc tới trong bất kỳ block prompt nào.
 - **Override prompt có kiểm soát.** Quiet prompt, group chat và generateRaw của extension khác không bao giờ bị chiếm. Dry run vẫn override (đếm token chính xác). Chat thường của extension khác không bị đụng.
-- **Mọi thứ là data.** Import là `JSON.parse` + chuẩn hoá schema. Định nghĩa truyện nằm trong settings; trạng thái theo chat nằm trong chat metadata. Không có gì rời khỏi máy bạn.
+- **Mọi thứ là data.** Import là `JSON.parse` + chuẩn hoá schema. Định nghĩa truyện nằm trong settings; trạng thái theo chat nằm trong chat metadata.
+- **Không có server riêng.** Storyline không thu thập gì. Truyện của bạn chỉ gửi tới AI bạn đã kết nối trong SillyTavern, như mọi chat thường. Khi AI đó dùng tool của Storyline (đặt tên nhân vật mới, chạm một mốc), SillyTavern gửi thêm một request để AI viết tiếp. Nếu AI xin tên mà không tự đề xuất, Storyline gửi một request ngắn để lấy tên. Nút Install và Update của các extension đồng hành tải từ GitHub.
 
 ## Điểm nổi bật
 
@@ -103,14 +104,14 @@ Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
 **Cách 2 — thủ công:**
 
-Clone hoặc copy repository vào thư mục extensions, rồi reload SillyTavern (F5):
+Clone repository bằng git vào thư mục extensions, rồi reload SillyTavern (F5):
 
-- Theo user: `data/<user-handle>/extensions/Storyline`
-- Cho mọi user: `public/scripts/extensions/third-party/Storyline`
+- Theo user: `data/<user-handle>/extensions/SillyTavern-Storyline`
+- Cho mọi user: `public/scripts/extensions/third-party/SillyTavern-Storyline`
 
 **Nâng phiên bản mới:** panel Extensions → **Manage extensions** → *Update* (hoặc `git pull` trong thư mục extension), rồi reload trang (F5). Định nghĩa truyện nằm trong file settings và trạng thái theo chat nằm trong file chat — nâng version không bao giờ đụng tới chúng.
 
-**Xử lý sự cố:** nếu icon sách vàng không xuất hiện — kiểm tra console trình duyệt (F12) tìm `[Storyline]`, xác nhận tên thư mục đúng là `Storyline`, và extension có xuất hiện trong panel Extensions.
+**Xử lý sự cố:** nếu icon sách vàng không xuất hiện — kiểm tra console trình duyệt (F12) tìm `[Storyline]`, và xác nhận extension có trong danh sách và đang bật ở panel Extensions → **Manage extensions**.
 
 ## Tài liệu
 

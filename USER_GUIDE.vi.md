@@ -41,7 +41,7 @@ Có **hai tầng** dữ liệu, hiểu được hai tầng này là hiểu đư�
 
 - Một định nghĩa truyện nuôi được **nhiều session**: mỗi lần **Start** tạo một chat mới tên `<Tên Truyện> #N`.
 - Sửa truyện không thay đổi lịch sử các session có sẵn — phần lớn thay đổi (cốt truyện, prompt, cast) áp dụng từ tin nhắn kế tiếp.
-- **Attach** gắn storyline vào chat hiện có, giữ nguyên chat và lịch sử; **detach** chỉ xoá key Storyline và chat trở lại thành chat thường.
+- **Attach** gắn storyline vào chat hiện có, giữ nguyên chat và lịch sử; chỉ tên trên câu trả lời của AI đổi thành tên người kể của truyện (mặc định là *Narrator*). **Detach** trả lại tên cũ, xoá key Storyline và chat trở lại thành chat thường.
 
 ## 2. Bắt đầu
 1. Cài extension (xem [README](README.vi.md)) rồi reload SillyTavern (F5).
@@ -144,7 +144,7 @@ Phía sau, một **host card** ẩn mang tên truyện giữ chat (nội dung ca
 
 **Attach** (`/storyline attach <title|id>`, hoặc *Attach…* trong Thư viện) gắn storyline vào chat **hiện tại**, giữ toàn bộ lịch sử. Nếu truyện có nhiều opening và chat đang trống, một picker hiện ra (*Start blank* để bỏ qua).
 
-**Detach** (`/storyline detach`, hoặc Hub → Advanced → Detach from this chat) hỏi xác nhận rồi chỉ xoá metadata Storyline; chat và lịch sử vẫn còn.
+**Detach** (`/storyline detach`, hoặc Hub → Advanced → Detach from this chat) hỏi xác nhận rồi xoá metadata Storyline và trả lại tên cũ cho câu trả lời của AI; chat và lịch sử vẫn còn. Chat đã gắn truyện từ trước bản 0.5.1 thì câu trả lời lấy tên nhân vật của chat.
 
 ## 6. Chơi: Người Kể Chuyện làm gì
 
@@ -305,7 +305,7 @@ Mỗi storyline xuất thành file JSON (Thư viện → ⋯ → Export JSON, ho
 | Story NPCs | biến cục bộ chat `storylineState` (trong file chat) |
 | Host cards | character card thường, cờ nội bộ `storyline-host-<id>`, nội dung không bao giờ được dùng |
 
-Detach chỉ xoá metadata key. Xoá storyline vẫn giữ nguyên các chat, trừ khi bạn tick tuỳ chọn dọn dẹp trong hộp xác nhận. Mọi thứ nằm trên máy bạn.
+Detach xoá metadata key và trả lại tên cũ cho câu trả lời của AI. Xoá storyline vẫn giữ nguyên các chat, trừ khi bạn tick tuỳ chọn dọn dẹp trong hộp xác nhận. Tất cả được lưu trong SillyTavern của bạn.
 
 ## 17. Tích hợp tuỳ chọn
 
@@ -344,13 +344,12 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 - **Cột mốc chỉ số** cần Character State và một chỉ số dạng số; thiếu thì nó chờ, và tab **Check** nói rõ thiếu gì. Bạn vẫn đánh dấu tay được.
 - **Linked lorebook** không hỗ trợ chèn theo position/depth, đệ quy, khớp vector, scan depth riêng từng entry, sticky/cooldown hay inclusion group.
 - **Budget token** là ước lượng có trọng số theo hệ chữ (~4 ký tự/token với tiếng Anh; tiếng Việt, Trung, Nhật, Hàn và các hệ chữ khác tính nhiều hơn) — cố ý, không async tokenizer trong đường nóng.
-- **Relabel-on-render** chỉ sửa chip "Narrator" trên tin nhắn vừa render; attach giữa chừng để lại chip cũ tới khi tin nhắn render lại.
 - **Session cũ**: chat tạo trước luồng đặt tên single-file có thể còn file mồ côi `<host> - <timestamp>` (xoá tay); dense map công tắc tiện ích giữ tiện ích thêm sau ở trạng thái off tới khi tạo session mới.
 - Đệ quy tool-call bị chặn bởi `RECURSE_LIMIT` (5) của SillyTavern; fallback text của name generator kế thừa API/preset hiện tại và có thể fail trên reasoning model có budget hoàn thành nhỏ.
 
 ## 19. FAQ & xử lý sự cố
 
-**Icon sách vàng không xuất hiện.** Kiểm tra console trình duyệt (F12) tìm `[Storyline]`; xác nhận thư mục đúng tên `Storyline` và có trong panel Extensions; reload bằng F5 (cache ES module rất dai).
+**Icon sách vàng không xuất hiện.** Kiểm tra console trình duyệt (F12) tìm `[Storyline]`; xác nhận Storyline có trong danh sách và đang bật ở panel Extensions → **Manage extensions**; reload bằng F5 (cache ES module rất dai).
 
 **Assistant trả lời có nhãn kiểu `Name:`.** Model đang trôi khỏi luật output. Thử Narration Style mạnh hơn, override Output Reminder, hoặc nhắc nó một lần trong chat.
 

@@ -4,7 +4,8 @@
     "js": "index.js",
     "css": "style.css",
     "author": "kdturtle",
-    "version": "0.5.0",
-    "homePage": "https://github.com/khangdh0202/SillyTavern-Storyline"
+    "version": "0.5.1",
+    "homePage": "https://github.com/khangdh0202/SillyTavern-Storyline",
+    "minimum_client_version": "1.18.0"
 }
 
