@@ -17,6 +17,12 @@ const OPEN_RULES = [
     '- Do not steer the player by force, and never mention milestones in the story.',
 ].join('\n');
 
+/* Bí mật mà OPEN_RULES không nhắc tới vì AI không được thấy. Không dặn thì AI
+   không biết ở đó có bí mật, và bịa ra lời giải chỏi với sự thật mở sau. Câu này
+   KHÔNG nói đó là gì, và phải thắng những lời dặn "bị ép thì người ta khai" mà tác
+   giả viết trong Guidelines. */
+const UNLISTED_RULE = 'The story has more secrets than these notes show, and you have not been told about them. When the player presses someone on a question these notes leave open, such as what really happened or why someone did it, do not make up the answer, even if that person would normally talk: let them dodge, lie, or honestly not know. Nobody confirms a new fact about it, and neither does the narration.';
+
 /* Thế nào là "đã tới": nơi DUY NHẤT nói luật này cho AI, dùng chung cho đường tool
    và đường thẻ. KHÔNG viết kiểu "sắp tới": AI coi gần tới là tới, mở mốc trước khi
    người chơi kịp làm rồi tự làm thay họ. */
@@ -72,6 +78,14 @@ function listOpenEntries(journey) {
     return [...milestones, ...endings.slice(0, MILESTONE_LIMITS.openInPrompt - milestones.length)];
 }
 
+/* Còn bí mật chưa tới mà AI không được thấy: chưa mở khoá, vượt trần, hoặc mở
+   bằng chỉ số mà không có manh mối. Kết cục là cảnh cuối, không phải bí mật. */
+function hasUnlistedSecret(journey, listed) {
+    if (journey.ending) return false;
+    const listedEntries = new Set(listed.map(({ entry }) => entry));
+    return journey.entries.some((entry) => !entry.isEnding && !entry.mark && entry.definition.truth.trim() && !listedEntries.has(entry));
+}
+
 /* Tin cuối là tin tool có gọi cột mốc mà không mang dấu nào: lần gọi vừa rồi
    bị từ chối. Lịch sử không kể lại lần gọi, nên không dặn thì AI gọi mãi. */
 function endsWithRefusedCall(journey, messages) {
@@ -103,9 +117,11 @@ function buildMarkingInstruction(canCallTool, isDiceToolActive) {
 
 function buildOpenText(journey, messages, { type, canCallTool, isDiceToolActive }) {
     const listed = listOpenEntries(journey);
-    if (!listed.length) return '';
+    const unlistedRule = hasUnlistedSecret(journey, listed) ? UNLISTED_RULE : '';
+    if (!listed.length) return unlistedRule;
 
     const parts = [OPEN_RULES, ...listed.map(({ text }) => text)];
+    if (unlistedRule) parts.push(unlistedRule);
     if (invitesMarking(journey, messages, type)) parts.push(buildMarkingInstruction(canCallTool, isDiceToolActive));
     else if (canOpenMoment(journey, type)) parts.push(REFUSED_CALL_NOTE);
     if (needsNudge(journey)) parts.push(NUDGE);

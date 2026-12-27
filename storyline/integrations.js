@@ -50,7 +50,7 @@ export const INTEGRATIONS = {
         label: 'Memory Weaver',
         repoUrl: 'https://github.com/khangdh0202/SillyTavern-MemoryWeaver',
         installBranch: 'main',
-        minVersion: '0.9.1',
+        minVersion: '0.10.1',
         folders: ['st-memoryweaver', 'SillyTavern-MemoryWeaver'],
         displayNames: ['memory weaver'],
         probe: () => callIsEnabled(globalThis.MemoryWeaverAPI),

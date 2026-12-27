@@ -234,9 +234,17 @@ function onGenerationOver() {
     onStateUpdated();
 }
 
+/* Dấu kết cục nằm trong chat, sao nằm trong cài đặt của SillyTavern. Mở hai tab
+   thì tab này ghi đè cài đặt của tab kia: mở lại phiên đã kết là sao trở lại. */
+function restoreSeenEnding() {
+    const active = readActiveJourney();
+    if (active?.journey.ending) recordSeenEnding(active.storyline.id, active.journey.ending.definition.id);
+}
+
 function onChatReady() {
     acceptedEntry = null;
     generationType = null;
+    restoreSeenEnding();
     watchStateUpdates(onStateUpdated);
 }
 
