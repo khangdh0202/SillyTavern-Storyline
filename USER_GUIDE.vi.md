@@ -16,7 +16,7 @@ Tài liệu đầy đủ cho extension Storyline (**v0.2.0**): mọi tính năng
 6. [Chơi: Người Kể Chuyện làm gì](#6-chơi-người-kể-chuyện-làm-gì)
 7. [Story Hub](#7-story-hub)
 8. [Góc nhìn (perspective)](#8-góc-nhìn-perspective)
-9. [Story functions](#9-story-functions)
+9. [Add-ons](#9-add-ons)
 10. [Prompt tuỳ chỉnh theo chat](#10-prompt-tuỳ-chỉnh-theo-chat)
 11. [Story NPCs](#11-story-npcs)
 12. [Cast liên kết & độ liên quan](#12-cast-liên-kết--độ-liên-quan)
@@ -37,7 +37,7 @@ Có **hai tầng** dữ liệu, hiểu được hai tầng này là hiểu đư�
 | Tầng | Nằm ở đâu | Ai thay đổi |
 | --- | --- | --- |
 | **Định nghĩa truyện** (tiêu đề, cốt truyện, prompt, scenario, cast, mặc định) | Settings SillyTavern (`extension_settings.storyline`) | Chỉ bạn — qua Editor |
-| **Trạng thái session chat** (truyện gắn, góc nhìn, override theo chat, công tắc function, NPC đã ghi, cột mốc đã tới) | Metadata và biến cục bộ của chat hiện tại | Bạn (Story Hub / lệnh) và bản thân câu chuyện |
+| **Trạng thái session chat** (truyện gắn, góc nhìn, override theo chat, công tắc tiện ích, NPC đã ghi, cột mốc đã tới) | Metadata và biến cục bộ của chat hiện tại | Bạn (Story Hub / lệnh) và bản thân câu chuyện |
 
 - Một định nghĩa truyện nuôi được **nhiều session**: mỗi lần **Start** tạo một chat mới tên `<Tên Truyện> #N`.
 - Sửa truyện không thay đổi lịch sử các session có sẵn — phần lớn thay đổi (cốt truyện, prompt, cast) áp dụng từ tin nhắn kế tiếp.
@@ -59,7 +59,7 @@ Thư viện Truyện là dashboard quản lý, mở từ thanh trên cùng, menu
 - **Thanh tiêu đề** — **New** (tạo mới), **Import** (file JSON) và ô chọn **Ngôn ngữ giao diện** (English / Tiếng Việt — hoặc `/storyline lang en|vi`).
 - **Dải chat hiện tại** — một dòng: storyline đang chơi trong chat này kèm **Hub**, **New session**, **Detach**; hoặc *Normal chat* kèm **Attach…**.
 - **Tìm kiếm** — theo tiêu đề, thể loại và pitch. Bộ lọc thể loại xuất hiện khi có từ hai thể loại trở lên.
-- **Mỗi dòng** — ảnh banner, tiêu đề (chip *Playing* cho truyện đang chơi), thể loại · cast · opening · function · lần sửa cuối, **dòng phiên chơi** (*3 phiên · chơi 2 giờ trước*) khi truyện đã được chơi, và **Pitch** (2 dòng).
+- **Mỗi dòng** — ảnh banner, tiêu đề (chip *Playing* cho truyện đang chơi), thể loại · cast · opening · tiện ích · lần sửa cuối, **dòng phiên chơi** (*3 phiên · chơi 2 giờ trước*) khi truyện đã được chơi, và **Pitch** (2 dòng).
   - Truyện có kết cục còn hiện bạn đã thấy bao nhiêu kết cục, ví dụ *Kết cục 1/3*.
   - **Play** bắt đầu session đầu tiên (xem mục 5). Khi đã có session, nút đổi thành **Continue** — mở lại session gần nhất — và nút **+** bên cạnh để bắt đầu session mới.
   - Bấm vào chính thẻ để **sửa**.
@@ -79,8 +79,8 @@ Mở bằng **New** hoặc bấm vào một truyện. Phần đầu hiện banne
 | **Arc** (*Mạch truyện*) | **Openings**: đoạn kể mở màn của session. Nhiều cái → người chơi chọn ở màn Start; không có → truyện bắt đầu trống. Đổi thứ tự bằng ↑. **Milestones** và **Endings**: bí mật, bước ngoặt và những cách truyện khép lại (xem *Tab Arc* bên dưới) |
 | **Cast** | Card **Player** mặc định cho `{{user}}`, và các **Characters** liên kết (xem mục 12) |
 | **Narration** | **Narration Style** (người kể viết thế nào), **góc nhìn** mặc định, **nhãn người nói**, **Output Reminder** |
-| **Extras** | Thu gọn được: **Linked Lorebooks**, **Story Functions** (+ Game mechanics, Functions reminder), **Context Budget** |
-| **Check** | Danh sách **Readiness** (bấm một mục để nhảy tới field cần sửa), **Prompt Size** theo field, **Functions & Integrations** (✓ Sẵn sàng / ⚠ Nên cập nhật / ✗ Chưa cài / ✗ Đang tắt / ✗ Tự tắt theo extension bạn bè), **Export JSON**, id và ngày tạo/sửa |
+| **Extras** | Thu gọn được: **Linked Lorebooks**, **Add-ons** (+ Game mechanics, Add-ons reminder), **Context Budget** |
+| **Check** | Danh sách **Readiness** (bấm một mục để nhảy tới field cần sửa), **Prompt Size** theo field, **Add-ons & Integrations** (✓ Sẵn sàng / ⚠ Nên cập nhật / ✗ Chưa cài / ✗ Đang tắt / ✗ Tự tắt theo extension bạn bè), **Export JSON**, id và ngày tạo/sửa |
 
 Mọi field được gửi cho AI có chip **Sent to AI**; Pitch và gợi ý cho người chơi của cột mốc có chip **Players only**. Sự thật của cột mốc có chip **Sent to AI when reached** (gửi cho AI khi đã tới).
 
@@ -155,7 +155,7 @@ Gõ nhân vật của bạn làm gì; assistant hồi đáp bằng văn xuôi th
 3. Truths Now Known và Story Milestones — chỉ khi truyện có cột mốc hoặc kết cục: các sự thật đã tới, rồi các khoảnh khắc đang mở kèm manh mối
 4. Story Guidelines
 5. Linked Lorebooks — mỗi lorebook liên kết có entry khớp là một block `Lorebook: <tên>`
-6. Chỉ thị của các function đang bật (Story Functions)
+6. Chỉ thị của các tiện ích đang bật (Story Functions)
 7. Important Story Facts (reminder)
 8. **Người chơi** — card người chơi của bạn, hoặc persona khi bạn không chọn card; không bao giờ gửi cả hai
 9. **Nhân vật liên quan** — cast được nhắc trong cửa sổ gần đây
@@ -164,7 +164,7 @@ Gõ nhân vật của bạn làm gì; assistant hồi đáp bằng văn xuôi th
 12. Các block World State (nếu World State bật)
 13. Chỉ thị xúc xắc (nếu Dice Roller bật)
 14. Lịch sử câu chuyện — marker xúc xắc bị gạch; mỗi lần chạy tool hiện thành một ghi chú ngắn ở thì quá khứ *(System record, not story text…)* kèm kết quả của từng tool nhưng không kèm tham số; lệnh gọi tool mà AI gõ thành chữ trong câu trả lời (dòng `name({...}) => …`) bị xoá
-15. Một system message cuối chứa luật output — Output Reminder, nhắc lại dòng góc nhìn và, khi có function bật, Functions reminder
+15. Một system message cuối chứa luật output — Output Reminder, nhắc lại dòng góc nhìn và, khi có tiện ích bật, Add-ons reminder
 
 Mọi thứ khác giữ nguyên SillyTavern bản gốc: streaming, abort, regenerate, swipe, sửa tin nhắn, branch. **Swipe** viết lại câu trả lời đang bị swipe (câu cũ không bị gửi lại cho model). Macro trong tin nhắn cũ (`{{roll}}`, `{{setvar}}`…) không bao giờ bị chạy lại. Chip "Narrator" trên tin nhắn chỉ là hiển thị (`message.name`), không bao giờ nằm trong nội dung.
 
@@ -181,12 +181,12 @@ Truyện có thì bạn không cần làm gì thêm: cứ chơi, chúng sẽ t�
 Swipe, xoá tin và tạo branch đều chạy đúng như bạn nghĩ: cột mốc đã tới thuộc về tin nhắn, nên bỏ tin đó là rút lại.
 
 ## 7. Story Hub
-Nút cạnh ô nhập chat (chỉ hiện trong chat Storyline) mở dashboard của session hiện tại. Badge hiện số NPC đã ghi (ẩn khi chưa có). Trạng thái cảnh báo nghĩa là có function đang bật nhưng model không gọi được tool.
+Nút cạnh ô nhập chat (chỉ hiện trong chat Storyline) mở dashboard của session hiện tại. Badge hiện số NPC đã ghi (ẩn khi chưa có). Trạng thái cảnh báo nghĩa là có tiện ích đang bật nhưng model không gọi được tool.
 
-- **Phần đầu** — banner, tiêu đề, thể loại · tên session, chip (góc nhìn, function đang bật, world state, cảnh báo không có function calling).
+- **Phần đầu** — banner, tiêu đề, thể loại · tên session, chip (góc nhìn, tiện ích đang bật, world state, cảnh báo không có function calling).
 - **Hành động** — Edit, Library, New session.
 - Ba tab (Hub nhớ tab đang xem trong lúc còn mở):
-  - **Session** — **Journey** (chỉ khi truyện có cột mốc hoặc kết cục: những gì đã tới, bấm vào để nhảy tới tin nhắn đó; gợi ý cho những gì đang mở; còn giấu bao nhiêu; kết cục đã thấy; và công tắc ẩn thẻ cột mốc trong chat, áp dụng cho mọi truyện), **Prompt budget** (thanh so sánh block truyện và lịch sử chat với cửa sổ context thật của model; **Measure** dựng prompt ngay mà không gửi gì), **Perspective**, và **Story Functions** (chỉ khi truyện có function): mỗi function một dòng kèm công tắc; icon ⓘ cho biết function làm gì.
+  - **Session** — **Journey** (chỉ khi truyện có cột mốc hoặc kết cục: những gì đã tới, bấm vào để nhảy tới tin nhắn đó; gợi ý cho những gì đang mở; còn giấu bao nhiêu; kết cục đã thấy; và công tắc ẩn thẻ cột mốc trong chat, áp dụng cho mọi truyện), **Prompt budget** (thanh so sánh block truyện và lịch sử chat với cửa sổ context thật của model; **Measure** dựng prompt ngay mà không gửi gì), **Perspective**, và **Add-ons** (chỉ khi truyện có tiện ích): mỗi tiện ích một dòng kèm công tắc; icon ⓘ cho biết tiện ích làm gì.
   - **Cast** — thẻ người chơi + nhân vật liên kết, và **Story NPCs** (chỉ khi dùng name generator hoặc đã có NPC).
   - **Advanced** — **This chat's prompt overrides**, **Diagnostics** (**Prompt debug**, **NPC data**) và **Detach from this chat**.
 - Xem mục 8–12 cho từng phần.
@@ -203,20 +203,20 @@ Chọn ngôi 1, ngôi 2 (mặc định) hay ngôi 3 — theo từng chat. Đổi
 
 Hiệu lực từ tin nhắn kế tiếp và giữ nguyên sau khi restart.
 
-## 9. Story functions
+## 9. Add-ons
 
-Mỗi storyline có thể thêm các **function** có sẵn (Editor → Extras → Story Functions). Chọn một mode là thêm function: **Off by default** / **On by default** (người chơi bật/tắt theo chat trong Hub) hoặc **Always on** (khoá bật). **Remove** gỡ function khỏi storyline.
+Mỗi storyline có thể thêm các **tiện ích** có sẵn (Editor → Extras → Add-ons). Chọn một mode là thêm tiện ích: **Off by default** / **On by default** (người chơi bật/tắt theo chat trong Hub) hoặc **Always on** (khoá bật). **Remove** gỡ tiện ích khỏi storyline.
 
-| Function | Thêm vào cái gì | Cần |
+| Tiện ích | Thêm vào cái gì | Cần |
 | --- | --- | --- |
 | **Character Name Generator** | AI tự đặt tên phù hợp qua tool thật (`generate_character_name`) và truyện ghi lại thành NPC | Model hỗ trợ tool calling (có fallback text, kém tin cậy hơn trên reasoning model) |
 | **World State** | Sheet sống, scene và giờ thế giới được chiếu vào context | Extension [Character State](#17-tích-hợp-tuỳ-chọn) |
 | **Dice Roller** | Chỉ thị khi nào/cách gieo xúc xắc; marker xúc xắc không bao giờ quay lại prompt | Extension [Dice Weaver](#17-tích-hợp-tuỳ-chọn) |
 | **Memory Keeper** | Block context "Story Memories" với recall theo tầng | Extension [Memory Weaver](#17-tích-hợp-tuỳ-chọn) |
 
-Mỗi function còn hỗ trợ **chỉ thị tuỳ chỉnh** (≤500 token); **Game mechanics** và **Functions reminder** cho toàn truyện nằm ở Extras → Story Functions. Thiếu extension bạn bè, function chỉ đơn giản là không hoạt động — truyện chạy y như trước, không có section rác, và không chỉ dẫn nào của function đó được gửi cho AI. Lựa chọn bật/tắt của người chơi trong Hub vẫn được giữ, nên function tự chạy ngay khi extension có mặt.
+Mỗi tiện ích còn hỗ trợ **chỉ thị tuỳ chỉnh** (≤500 token); **Game mechanics** và **Add-ons reminder** cho toàn truyện nằm ở Extras → Add-ons. Thiếu extension bạn bè, tiện ích chỉ đơn giản là không hoạt động — truyện chạy y như trước, không có section rác, và không chỉ dẫn nào của tiện ích đó được gửi cho AI. Lựa chọn bật/tắt của người chơi trong Hub vẫn được giữ, nên tiện ích tự chạy ngay khi extension có mặt.
 
-Dòng function trong editor và Hub hiện cái gì đang thiếu, kèm nút sửa một chạm:
+Dòng tiện ích trong editor và Hub hiện cái gì đang thiếu, kèm nút sửa một chạm:
 
 | Trạng thái | Nghĩa là | Nút |
 |---|---|---|
@@ -268,7 +268,7 @@ Cách hoạt động ở mỗi lần generate:
 /storyline attach <title|id>        — gắn storyline vào chat hiện tại (có confirm nếu đang gắn)
 /storyline detach                   — gỡ sau khi xác nhận (chat trở lại bình thường)
 /storyline perspective 1|2|3        — đặt góc nhìn thuật chuyện
-/storyline seedcast                 — seed cứng toàn bộ cast vào Character State (bỏ gate function)
+/storyline seedcast                 — seed cứng toàn bộ cast vào Character State (bỏ gate tiện ích)
 /storyline data                     — trình xem NPC: danh sách + JSON thô
 /storyline debug                    — debug prompt: thanh budget, từng block có nút Copy riêng, Copy toàn bộ prompt
 /storyline lang en|vi               — đổi ngôn ngữ giao diện Storyline (alias: language)
@@ -283,7 +283,7 @@ Tìm storyline theo id hoặc tiêu đề (không phân biệt hoa thường); n
 - **Prompt budget** — block truyện và lịch sử so với cửa sổ prompt **thật** của model (với API chat completion là context size của chat completion, trừ độ dài câu trả lời). Khi prompt sắp tràn, các block ưu tiên thấp bị cắt theo thứ tự cố định (NPC → nhân vật phụ → lorebook → directory → ký ức → sự thật cũ → scene/giờ → thực thể phụ của world state) và prompt mang ghi chú `## Prompt Budget`. Ba sự thật mới nhất và các cột mốc đang mở không bao giờ bị cắt.
 - **Prompt blocks (theo thứ tự)** — mỗi block thu gọn được, có số token và nút **Copy** riêng, rồi tới lịch sử chat và luật output cuối.
 - **Milestones and endings** (chỉ khi truyện có) — đã tới bao nhiêu và cách đây bao lâu. **Show spoilers** liệt kê từng mục kèm điều kiện, giá trị chỉ số hiện tại và sự thật.
-- **Runtime** — người chơi, override theo chat, function đang bật, nhân vật trong cảnh, kho NPC, lorebook, và các dòng cho extension bạn bè đang có mặt (cái nào thiếu/tắt được gộp vào một dòng *Unavailable*).
+- **Runtime** — người chơi, override theo chat, tiện ích đang bật, nhân vật trong cảnh, kho NPC, lorebook, và các dòng cho extension bạn bè đang có mặt (cái nào thiếu/tắt được gộp vào một dòng *Unavailable*).
 - **Copy full prompt** — prompt đúng như API nhận (cũng in ra console).
 
 Dry run (bộ đếm token, PromptManager) vẫn chạy override nên số đếm chính xác. Nếu dựng prompt truyện bị lỗi, generation sẽ **dừng kèm thông báo lỗi** thay vì lặng lẽ gửi prompt mặc định của SillyTavern.
@@ -299,7 +299,7 @@ Mỗi storyline xuất thành file JSON (Thư viện → ⋯ → Export JSON, ho
 | Dữ liệu | Vị trí |
 | --- | --- |
 | Định nghĩa storyline (kèm banner) | `settings.json` → `extension_settings.storyline` |
-| Trạng thái session (truyện gắn, góc nhìn, override, công tắc function) | metadata key `storyline` của chat |
+| Trạng thái session (truyện gắn, góc nhìn, override, công tắc tiện ích) | metadata key `storyline` của chat |
 | Cột mốc và kết cục đã tới | trên chính các tin nhắn (trong file chat) |
 | Kết cục đã thấy, công tắc thẻ cột mốc, và tin mới đã xem | `settings.json` → `extension_settings.storyline` |
 | Story NPCs | biến cục bộ chat `storylineState` (trong file chat) |
@@ -311,11 +311,11 @@ Detach chỉ xoá metadata key. Xoá storyline vẫn giữ nguyên các chat, tr
 
 Cả ba tích hợp đều là extension tuỳ chọn, cài độc lập. Storyline chỉ đọc chúng qua `globalThis` API đã tài liệu hoá và không bao giờ import trực tiếp.
 
-Phiên bản tối thiểu mà bản này được xây dựng cho: **Character State 3.1.0**, **Dice Weaver 0.6.0**, **Memory Weaver 0.9.1**. Bản cũ hơn vẫn chạy, nhưng hiện *⚠ Nên cập nhật* kèm nút **Cập nhật** (mục 9).
+Phiên bản tối thiểu mà bản này được xây dựng cho: **Character State 3.1.0**, **Dice Weaver 0.6.0**, **Memory Weaver 0.10.1**. Bản cũ hơn vẫn chạy, nhưng hiện *⚠ Nên cập nhật* kèm nút **Cập nhật** (mục 9).
 
 ### Character State → *World State*
 
-- Khi function bật và Character State đã cài, context người kể có thêm: **World Runtime State** (player sheet đứng đầu, rồi cast liên quan, rồi thực thể always-inject — đều cắt theo budget, kèm section `Custom:` thu gọn BFS và notes), một **Character State Directory** (một dòng gọn cho mỗi sheet chưa được chèn, dạy AI đọc bằng `state_get`), **Current Scene**, và **World Time**.
+- Khi tiện ích bật và Character State đã cài, context người kể có thêm: **World Runtime State** (player sheet đứng đầu, rồi cast liên quan, rồi thực thể always-inject — đều cắt theo budget, kèm section `Custom:` thu gọn BFS và notes), một **Character State Directory** (một dòng gọn cho mỗi sheet chưa được chèn, dạy AI đọc bằng `state_get`), **Current Scene**, và **World Time**.
 - **Seeding**: sheet của cast liên kết được tạo tự động (idempotent, không bao giờ đè state đã chơi) khi session bắt đầu, khi chat mở, khi editor save, hoặc thủ công qua Hub 🌱 / `/storyline seedcast`. Sheet `{{user}}` của bạn không bao giờ được seed ngầm.
 - **Thay đổi state không bao giờ ngầm diễn ra**: AI chỉ sửa state qua các tool có kiểm tra của chính Character State, hoạt động bình thường trong chat Storyline. Văn xuôi không bao giờ tự chuyển thành thay đổi state.
 - Không có Character State: không section, không crash. Không có Storyline: Character State không bị đụng.
@@ -328,7 +328,7 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 
 ### Memory Weaver → *Memory Keeper*
 
-- Memory Weaver nén chat thành các entry trí nhớ trong nền. Vì prompt override của Storyline xoá bỏ việc chèn thông thường của nó, function này chiếu lại trí nhớ đã lưu thành block **Story Memories**.
+- Memory Weaver nén chat thành các entry trí nhớ trong nền. Vì prompt override của Storyline xoá bỏ việc chèn thông thường của nó, tiện ích này chiếu lại trí nhớ đã lưu thành block **Story Memories**.
 - Memory Weaver bản mới (recall API) tự chạy vector query và tự gói budget (chặn chờ tối đa 400 ms); bản cũ dùng fallback theo tầng: sự kiện được nhắc trong cảnh gần nhất trước, rồi core memories, rồi một mỏ neo recency nhỏ (~1000 token, entry cắt còn 200 ký tự). Sự kiện cốt lõi cũ vẫn được nhặt trong chat rất dài.
 - AI không bao giờ tự ghi memories; bạn xem/sửa trong dashboard riêng của Memory Weaver (`/memories`).
 
@@ -345,7 +345,7 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 - **Linked lorebook** không hỗ trợ chèn theo position/depth, đệ quy, khớp vector, scan depth riêng từng entry, sticky/cooldown hay inclusion group.
 - **Budget token** là ước lượng có trọng số theo hệ chữ (~4 ký tự/token với tiếng Anh; tiếng Việt, Trung, Nhật, Hàn và các hệ chữ khác tính nhiều hơn) — cố ý, không async tokenizer trong đường nóng.
 - **Relabel-on-render** chỉ sửa chip "Narrator" trên tin nhắn vừa render; attach giữa chừng để lại chip cũ tới khi tin nhắn render lại.
-- **Session cũ**: chat tạo trước luồng đặt tên single-file có thể còn file mồ côi `<host> - <timestamp>` (xoá tay); dense map công tắc function giữ function thêm sau ở trạng thái off tới khi tạo session mới.
+- **Session cũ**: chat tạo trước luồng đặt tên single-file có thể còn file mồ côi `<host> - <timestamp>` (xoá tay); dense map công tắc tiện ích giữ tiện ích thêm sau ở trạng thái off tới khi tạo session mới.
 - Đệ quy tool-call bị chặn bởi `RECURSE_LIMIT` (5) của SillyTavern; fallback text của name generator kế thừa API/preset hiện tại và có thể fail trên reasoning model có budget hoàn thành nhỏ.
 
 ## 19. FAQ & xử lý sự cố
@@ -374,6 +374,6 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 
 **Cột mốc chỉ số mãi không mở.** `/storyline debug` → **Milestones and endings** → **Show spoilers** hiện giá trị nó đọc được, hoặc vì sao không đọc được (chưa có sheet, không có chỉ số tên đó, không phải số).
 
-**Thiếu một mục trong Hub.** Journey chỉ hiện khi storyline có cột mốc hoặc kết cục; Story Functions chỉ hiện khi storyline có function; Story NPCs chỉ hiện khi dùng name generator hoặc đã có NPC.
+**Thiếu một mục trong Hub.** Journey chỉ hiện khi storyline có cột mốc hoặc kết cục; Add-ons chỉ hiện khi storyline có tiện ích; Story NPCs chỉ hiện khi dùng name generator hoặc đã có NPC.
 
 **Banner mới không hiện ở chat cũ.** Lưu storyline sau khi đổi banner — avatar truyện được cập nhật khi lưu; reload (F5) nếu trình duyệt vẫn hiện ảnh cache.

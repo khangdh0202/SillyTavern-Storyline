@@ -142,9 +142,9 @@ Field names in the file differ from the labels in the editor. Everything is opti
 | `settings.relevanceWindow` | Name scan (messages) | — | How many recent messages are scanned for cast names. 1–50, default 6. |
 | `settings.maxTokensPerCharacter` | Tokens per character | — | 50–8000, default 700. |
 | `settings.maxTotalCharacterTokens` | Total character tokens | — | 100–32000, default 2000. |
-| `functions.entries` | Story Functions | Yes, when active | See [Functions](#functions). |
+| `functions.entries` | Add-ons | Yes, when active | See [Functions](#functions). |
 | `functions.prompt` | Game mechanics | Yes, when a function is active | Shared rules for the active functions. Max ~2000 tokens. |
-| `functions.reminder` | Functions reminder | Yes, when a function is active | Leave `""` for the built-in reminder. Max ~250 tokens. |
+| `functions.reminder` | Add-ons reminder | Yes, when a function is active | Leave `""` for the built-in reminder. Max ~250 tokens. |
 | `characters` | Cast | Yes, when relevant | Links to existing character cards. Usually `[]` in AI-written files. |
 | `userCard.avatar` | Cast → Player | Yes | Avatar file name of a card that represents the player, or `""` to use the persona. |
 | `lorebooks` | Linked Lorebooks | Yes | Links to existing World Info books. |

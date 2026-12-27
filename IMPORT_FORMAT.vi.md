@@ -142,9 +142,9 @@ Tên key trong file khác với nhãn trong editor. Mọi trường đều khôn
 | `settings.relevanceWindow` | Name scan (messages) | — | Số tin nhắn gần nhất được quét để tìm tên nhân vật. 1–50, mặc định 6. |
 | `settings.maxTokensPerCharacter` | Tokens per character | — | 50–8000, mặc định 700. |
 | `settings.maxTotalCharacterTokens` | Total character tokens | — | 100–32000, mặc định 2000. |
-| `functions.entries` | Story Functions | Có, khi đang bật | Xem [Function](#function). |
+| `functions.entries` | Add-ons | Có, khi đang bật | Xem [Function](#function). |
 | `functions.prompt` | Game mechanics | Có, khi có function bật | Luật chung cho các function đang bật. Tối đa ~2000 token. |
-| `functions.reminder` | Functions reminder | Có, khi có function bật | Để `""` để dùng nhắc nhở có sẵn. Tối đa ~250 token. |
+| `functions.reminder` | Add-ons reminder | Có, khi có function bật | Để `""` để dùng nhắc nhở có sẵn. Tối đa ~250 token. |
 | `characters` | Cast | Có, khi liên quan | Liên kết tới character card có sẵn. Thường để `[]` trong file do AI viết. |
 | `userCard.avatar` | Cast → Player | Có | Tên file avatar của card đại diện người chơi, hoặc `""` để dùng persona. |
 | `lorebooks` | Linked Lorebooks | Có | Liên kết tới World Info book có sẵn. |

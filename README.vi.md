@@ -4,7 +4,7 @@
 
 **Bạn vào vai nhân vật chính. Cả thế giới tự kể chuyện.**
 
-[🌐 English](README.md) | [🇻🇳 Tiếng Việt](README.vi.md) · [📖 Tài liệu đầy đủ (VI)](USER_GUIDE.vi.md) · [📖 Full Documentation (EN)](USER_GUIDE.md)
+[🌐 English](README.md) | [🇻🇳 Tiếng Việt](README.vi.md) · [📖 Tài liệu đầy đủ (VI)](USER_GUIDE.vi.md) · [📖 Full Documentation (EN)](USER_GUIDE.md) · [📋 Lịch sử phiên bản](CHANGELOG.vi.md)
 
 <img src="docs/screenshots/storyteller-chat.webp" alt="Storyline: storyteller narration with a dice roll and a stat change card" width="680">
 
@@ -24,31 +24,29 @@ Group Chat:      vài nhân vật đang nói với tôi.
 Storyline:       một câu chuyện đang được kể quanh tôi.
 ```
 
-## Có gì mới ở v0.3.0
+## Bí mật mà AI không lỡ miệng được
 
-- **Chơi tiếp chỗ đang dở** — truyện đã chơi hiện nút *Continue* (mở lại session gần nhất), nút **+** để bắt đầu session mới, và danh sách **Sessions…** để mở lại hoặc xoá từng lần chơi.
-- **Lưu mà không cần đóng** — nút Save ở đầu editor và **Ctrl+S**; trình duyệt cảnh báo trước khi reload làm mất chỉnh sửa chưa lưu.
-- **Sắp xếp và nhân bản** — chuyển opening và cast lên/xuống (thứ tự cast là độ ưu tiên budget), nhân bản opening, bật/tắt lorebook liên kết.
-- **Story Hub chia ba tab** — Session · Cast · Advanced; mỗi function một dòng, nút Detach được dời ra chỗ khó bấm nhầm.
-- **Đếm token đúng theo ngôn ngữ** — tiếng Việt, Nhật, Trung, Hàn và các hệ chữ khác không còn bị đếm như tiếng Anh, nên truyện dài không phải tiếng Anh hết bị tràn context; nhờ đếm sát hơn, truyện được dùng 85% cửa sổ prompt thay vì 70%.
-- **Xoá gọn** — xoá storyline có thể xoá luôn các session và thẻ ẩn của nó.
+AI mà biết trước cú twist thì thế nào cũng khai ra. Nên Storyline không nói cho nó biết.
 
-## Có gì mới ở v0.2.0
+Mỗi bí mật của truyện nằm trong một **cột mốc**: khoảnh khắc mở ra nó, vài manh mối, và sự thật. Người kể chuyện chỉ có khoảnh khắc và manh mối, tới lúc bạn chơi đến nơi mới được cho biết sự thật. **Kết cục** cũng vậy, và khép truyện lại; những kết cục bạn đã thấy được sưu tầm thành sao, nên có lý do để chơi lại.
 
-- **Editor thiết kế lại** — sáu tab theo đúng thứ tự viết truyện (Story · Openings · Cast · Narration · Extras · Check), nhãn "Sent to AI" / "Players only" trên từng field, và **danh sách Readiness** bấm vào là nhảy tới chỗ còn thiếu.
-- **Một màn Start duy nhất** — pitch, bạn chơi vai ai và opening nào (hoặc bắt đầu trống) trong một popup; Cancel không bao giờ tạo gì.
-- **Cast gọn** — thêm nhiều nhân vật một lúc từ picker có tìm kiếm và avatar; mỗi nhân vật một dòng mảnh với công tắc Always / Full.
-- **Thư viện và Hub gọn hơn** — nút Play + menu ⋯, pitch trên mỗi dòng, thanh **prompt budget** trực tiếp trong Hub, các block thu gọn có nút Copy trong `/storyline debug`.
-- **Swipe viết lại thật sự** — câu đang bị swipe không còn bị gửi lại cho model; dùng đúng **persona đang chọn** (không phải persona mặc định); budget prompt dùng **context size thật** của API chat completion.
-- **Linked lorebook khớp key giống SillyTavern** — theo cài đặt hoa/thường và nguyên từ, regex có flag, key tiếng Nhật/Trung, giữ entry order cao trước; sửa World Info không cần F5.
-- **Sửa lỗi** — editor không còn hỏng với storyline có lorebook, theme sáng đọc được, đổi banner cập nhật avatar truyện, Enter không còn bấm nút hai lần.
-- **Lệnh gọi tool bị gõ thành chữ** — các lần chạy tool trước đó đến với AI dưới dạng một ghi chú hệ thống ngắn thay vì cú pháp gọi hàm dễ bị chép lại, dòng giả `name({...}) => …` bị xoá khỏi lịch sử, và một cảnh báo báo cho bạn khi câu trả lời có dòng như vậy (lệnh đó không chạy — hãy swipe để tạo lại).
-- **Seed cast khi bắt đầu** — bắt đầu session luôn seed cast liên kết vào Character State (khi World State bật), kể cả khi truyện đó đã từng được seed.
+*The Salt Ledger*, truyện mẫu đi kèm extension, có ba bí mật và ba kết cục. Thư viện còn trống sẽ mời bạn chơi thử bằng một nút: **Chơi truyện mẫu**.
+
+<p align="center"><img src="docs/screenshots/ending-card.webp" alt="Những dòng cuối của truyện và thẻ kết cục: 2 trên 3 cột mốc, đã thấy hai trên ba kết cục" width="400"></p>
+
+## Có gì mới ở v0.5.0
+
+- **Cột mốc và kết cục** — truyện có những bí mật mà AI chưa biết, và có cách để khép lại.
+- **Chọn thẻ nào thì mang tên thẻ đó** — truyện gọi bạn bằng tên trên thẻ, tin nhắn của bạn mang tên và ảnh của thẻ, còn persona không bị gửi kèm nữa.
+- **Sửa lỗi** — `{{char}}` trong thẻ của nhân vật là tên của chính nhân vật đó, và chỉ số dạng chữ của Character State tới AI đúng là chữ.
+
+Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
 ## Vì sao bạn cần nó
 
 | Không có | Có Storyline |
 | --- | --- |
+| AI biết trước cú twist nên lỡ miệng sớm | AI chỉ biết từng bí mật **khi bạn chơi tới đó** |
 | Narrator = một card nhân vật giả, description bị leak vào mọi prompt | Người Kể Chuyện **không có danh tính card** — host card chỉ là nơi lưu chat, bị loại khỏi prompt hoàn toàn |
 | Một card = một giọng nói | Cả thế giới được kể: địa điểm, sự kiện, NPC, hội thoại trong ngoặc kép — không gì là "diễn giả" |
 | Định nghĩa nhân vật của bạn xung đột với card | **Bạn quyết định chơi vai ai** — persona hoặc bất kỳ card nào, chọn mỗi session |
@@ -58,17 +56,17 @@ Storyline:       một câu chuyện đang được kể quanh tôi.
 ## Nó làm được gì
 
 - **Thư viện Truyện** — định nghĩa truyện độc lập với character card: tiêu đề, thể loại, banner, pitch, world & plot, story rules, key facts, narration style, opening, cột mốc và kết cục, cast và lorebook liên kết. Xuất/nhập JSON ([định dạng + prompt cho AI](IMPORT_FORMAT.vi.md)), nhân bản, tìm kiếm và lọc theo thể loại.
-- **Thuật kể chuyện** — toàn bộ prompt generation được dựng lại qua các hook chính thức của SillyTavern: nhận diện người kể → bối cảnh truyện → cột mốc → guideline → linked lorebook → story function → key facts → người chơi → nhân vật liên quan → NPC → ký ức → world state → xúc xắc → lịch sử → luật output. Mọi thứ khác giữ nguyên bản: streaming, abort, swipe, branch, lưu chat.
+- **Thuật kể chuyện** — toàn bộ prompt generation được dựng lại qua các hook chính thức của SillyTavern: nhận diện người kể → bối cảnh truyện → cột mốc → guideline → linked lorebook → tiện ích → key facts → người chơi → nhân vật liên quan → NPC → ký ức → world state → xúc xắc → lịch sử → luật output. Mọi thứ khác giữ nguyên bản: streaming, abort, swipe, branch, lưu chat.
 - **Màn Start session** — trước mỗi session, chọn persona của bạn hoặc bất kỳ card nào làm người chơi (`{{user}}`) và chọn opening. Card người chơi không bao giờ là người nói và không bị quét như cast; description/personality của card trở thành sheet người chơi, truyện gọi bạn bằng tên trên card, tin nhắn của bạn mang tên và ảnh của card, còn persona không được gửi kèm.
 - **Cột mốc và kết cục** — giấu bí mật của truyện khỏi AI cho tới khi người chơi đi tới nơi. Người kể chỉ biết khoảnh khắc và vài manh mối, tới đúng lúc mới được cho biết sự thật, qua một cảnh truyện hoặc qua một chỉ số (khi có Character State). Mỗi cột mốc có một thẻ trong chat, Hub hiện Hành trình kèm gợi ý, và các kết cục được sưu tầm thành sao qua nhiều lần chơi. Tuỳ chọn, theo từng truyện.
 - **Chèn nhân vật thông minh** — nhân vật liên kết chỉ là tham chiếu nhẹ. Mỗi lượt, chỉ những nhân vật được nhắc trong cửa sổ truyện gần đây mới được nạp (có cache) và chèn vào, mỗi người giới hạn token riêng và tổng chung. Truyện chạy hoàn hảo với **không** nhân vật liên kết nào.
-- **Story Hub** — nút dashboard trực tiếp cạnh ô nhập chat: hành trình, thanh prompt budget, góc nhìn (ngôi 1/2/3), công tắc function, cast, NPC đã ghi và override prompt theo chat.
+- **Story Hub** — nút dashboard trực tiếp cạnh ô nhập chat: hành trình, thanh prompt budget, góc nhìn (ngôi 1/2/3), công tắc tiện ích, cast, NPC đã ghi và override prompt theo chat.
 - **Session có tên thật** — chat được đặt tên `"<Tên Truyện> #<số session>"`, banner truyện thành avatar của chat, chip "Narrator" thay tên host card.
-- **Functions có sẵn (alpha)** — Character Name Generator (có tool thật), World State, Dice Roller, Memory Keeper. Bật/tắt theo truyện, theo chat.
+- **Tiện ích có sẵn (alpha)** — Character Name Generator (có tool thật), World State, Dice Roller, Memory Keeper. Bật/tắt theo truyện, theo chat.
 
 <p align="center"><img src="docs/screenshots/story-hub.webp" alt="Storyline Story Hub" width="360"></p>
 
-<p align="center"><em>Story Hub: ngôi kể, ngân sách prompt và bật/tắt chức năng cho từng chat.</em></p>
+<p align="center"><em>Story Hub: ngôi kể, ngân sách prompt và bật/tắt tiện ích cho từng chat.</em></p>
 
 ## Triết lý thiết kế
 
@@ -123,19 +121,19 @@ Clone hoặc copy repository vào thư mục extensions, rồi reload SillyTaver
 
 Storyline được thiết kế là lớp thuật chuyện bên trên ba extension tuỳ chọn, hoàn toàn độc lập:
 
-- **Character State** → function *World State*: sheet sống cho người chơi, cast và side NPC, scene và đồng hồ trong game, được chiếu vào context người kể mỗi lượt. Thay đổi state chỉ qua tool có kiểm tra của chính nó.
-- **Dice Weaver** → function *Dice Roller*: nguồn duy nhất của độ ngẫu nhiên xúc xắc với thẻ kết quả trong chat; Storyline thêm hướng dẫn khi nào gieo và gạch marker xúc xắc khỏi lịch sử.
-- **Memory Weaver** → function *Memory Keeper*: trí nhớ dài hạn ghi nền, được chiếu lại thành block **Story Memories** giới hạn budget với recall theo tầng.
+- **Character State** → tiện ích *World State*: sheet sống cho người chơi, cast và side NPC, scene và đồng hồ trong game, được chiếu vào context người kể mỗi lượt. Thay đổi state chỉ qua tool có kiểm tra của chính nó.
+- **Dice Weaver** → tiện ích *Dice Roller*: nguồn duy nhất của độ ngẫu nhiên xúc xắc với thẻ kết quả trong chat; Storyline thêm hướng dẫn khi nào gieo và gạch marker xúc xắc khỏi lịch sử.
+- **Memory Weaver** → tiện ích *Memory Keeper*: trí nhớ dài hạn ghi nền, được chiếu lại thành block **Story Memories** giới hạn budget với recall theo tầng.
 
 Không cái nào là bắt buộc. Với 0 extension, Storyline vẫn là trải nghiệm người kể chuyện hoàn chỉnh.
 
-| Extension bạn bè | Function của Storyline | Phiên bản tối thiểu cho Storyline này |
+| Extension bạn bè | Tiện ích của Storyline | Phiên bản tối thiểu cho Storyline này |
 |---|---|---|
 | [Character State](https://github.com/khangdh0202/SillyTavern-CharacterStats) | World State | 3.1.0 |
 | [Dice Weaver](https://github.com/khangdh0202/SillyTavern-DiceWeaver) | Dice Roller | 0.6.0 |
-| [Memory Weaver](https://github.com/khangdh0202/SillyTavern-MemoryWeaver) | Memory Keeper | 0.9.1 |
+| [Memory Weaver](https://github.com/khangdh0202/SillyTavern-MemoryWeaver) | Memory Keeper | 0.10.1 |
 
-Không cần cài tay: mỗi dòng function trong editor và Story Hub hiện trạng thái extension kèm nút **Cài đặt** (hộp cài của chính SillyTavern, điền sẵn nhánh `main`), **Bật**, hoặc **Cập nhật** khi bản đã cài cũ hơn bản tối thiểu. Function thiếu extension chỉ đơn giản bị bỏ khỏi prompt.
+Không cần cài tay: mỗi dòng tiện ích trong editor và Story Hub hiện trạng thái extension kèm nút **Cài đặt** (hộp cài của chính SillyTavern, điền sẵn nhánh `main`), **Bật**, hoặc **Cập nhật** khi bản đã cài cũ hơn bản tối thiểu. Tiện ích thiếu extension chỉ đơn giản bị bỏ khỏi prompt.
 
 ## 🐞 Báo lỗi & hỗ trợ
 

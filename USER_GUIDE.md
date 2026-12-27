@@ -16,7 +16,7 @@ The complete manual for the Storyline extension (**v0.2.0**): every feature, eve
 6. [Playing: what the Storyteller does](#6-playing-what-the-storyteller-does)
 7. [The Story Hub](#7-the-story-hub)
 8. [Perspective](#8-perspective)
-9. [Story functions](#9-story-functions)
+9. [Add-ons](#9-add-ons)
 10. [Custom prompts per chat](#10-custom-prompts-per-chat)
 11. [Story NPCs](#11-story-npcs)
 12. [Linked cast & relevance](#12-linked-cast--relevance)
@@ -37,7 +37,7 @@ There are **two layers** of data, and understanding them explains most of how St
 | Layer | Where it lives | Who changes it |
 | --- | --- | --- |
 | **Story definition** (title, plot, prompts, scenarios, cast, defaults) | SillyTavern settings (`extension_settings.storyline`) | Only you — via the Editor |
-| **Chat session state** (attached story, perspective, per-chat overrides, function toggles, recorded NPCs, milestones reached) | The current chat's metadata and local variables | You (Story Hub / commands) and the story itself |
+| **Chat session state** (attached story, perspective, per-chat overrides, add-on toggles, recorded NPCs, milestones reached) | The current chat's metadata and local variables | You (Story Hub / commands) and the story itself |
 
 - One storyline definition can power **many sessions**: every **Start** creates a new chat named `<Story Title> #N`.
 - Editing a story never changes history in existing sessions — most edits (plot, prompts, cast) apply from the next message on.
@@ -59,7 +59,7 @@ The Story Library is the management dashboard, reachable from the top bar, the w
 - **Title bar** — **New** (create), **Import** (JSON file) and the **interface language** dropdown (English / Tiếng Việt — also `/storyline lang en|vi`).
 - **Current chat strip** — one line: the storyline playing in this chat with **Hub**, **New session**, **Detach**; or *Normal chat* with **Attach…**.
 - **Search** — matches title, category and pitch. The category filter appears once you have two or more categories.
-- **Rows** — banner thumbnail, title (with a *Playing* chip for the current story), category · cast · openings · functions · last edit, a **sessions line** (*3 sessions · played 2 hours ago*) once the story has been played, and the **Pitch** (two lines).
+- **Rows** — banner thumbnail, title (with a *Playing* chip for the current story), category · cast · openings · add-ons · last edit, a **sessions line** (*3 sessions · played 2 hours ago*) once the story has been played, and the **Pitch** (two lines).
   - Stories with endings also show how many you have found, e.g. *Endings 1/3*.
   - **Play** starts the first session (see section 5). Once sessions exist the button becomes **Continue** — it reopens the most recent one — and a **+** button next to it starts a new session.
   - Click the card itself to **edit** it.
@@ -79,8 +79,8 @@ Open via **New** or by clicking a story. The header shows the banner, title and 
 | **Arc** | **Openings**: first narrations of a session. Several → the player picks one on the Start screen; none → the story starts blank. Reorder with ↑. **Milestones** and **Endings**: secrets, turning points and the ways the story can close (see *The Arc tab* below) |
 | **Cast** | Default **Player** card for `{{user}}`, and the linked **Characters** (see section 12) |
 | **Narration** | **Narration Style** (how the storyteller writes), default **perspective**, **speaker label**, **Output Reminder** |
-| **Extras** | Collapsible: **Linked Lorebooks**, **Story Functions** (+ Game mechanics, Functions reminder), **Context Budget** |
-| **Check** | **Readiness** checklist (click an item to jump to the field), **Prompt Size** per field, **Functions & Integrations** (✓ Ready / ⚠ Update recommended / ✗ Not installed / ✗ Disabled / ✗ Switched off per companion extension), **Export JSON**, id and dates |
+| **Extras** | Collapsible: **Linked Lorebooks**, **Add-ons** (+ Game mechanics, Add-ons reminder), **Context Budget** |
+| **Check** | **Readiness** checklist (click an item to jump to the field), **Prompt Size** per field, **Add-ons & Integrations** (✓ Ready / ⚠ Update recommended / ✗ Not installed / ✗ Disabled / ✗ Switched off per companion extension), **Export JSON**, id and dates |
 
 Every field that reaches the AI carries a **Sent to AI** chip; the Pitch and a milestone's player hint carry **Players only**. The truth of a milestone carries **Sent to AI when reached**.
 
@@ -155,7 +155,7 @@ Type what your character does; the assistant replies with narrative prose — pl
 3. Truths Now Known and Story Milestones — only if the story has milestones or endings: the truths already reached, then the moments that are open now with their clues
 4. Story Guidelines
 5. Linked Lorebooks — one `Lorebook: <name>` block per linked book with matching entries
-6. Active functions' instructions (Story Functions)
+6. Active add-ons' instructions (Story Functions)
 7. Important Story Facts (reminder)
 8. **The Player** — your player card, or your persona when you play without one; never both
 9. **Relevant Characters** — cast mentioned in the recent window
@@ -164,7 +164,7 @@ Type what your character does; the assistant replies with narrative prose — pl
 12. World State blocks (if World State is on)
 13. Dice instructions (if Dice Roller is on)
 14. The story history itself — dice markers stripped; a tool run appears as a short past-tense *(System record, not story text…)* note with each tool's result but not its arguments; tool calls the AI typed into a reply as plain text (`name({...}) => …` lines) are removed
-15. A final output-rules system message — the Output Reminder, the perspective line again and, when functions are active, the Functions reminder
+15. A final output-rules system message — the Output Reminder, the perspective line again and, when add-ons are active, the Add-ons reminder
 
 Everything else stays native SillyTavern: streaming, abort, regenerate, swipes, message editing, branching. A **swipe** rewrites the reply being swiped (the old reply is not sent back to the model). Macros inside old messages (`{{roll}}`, `{{setvar}}`…) are never re-run. The "Narrator" chip on messages is display-only (`message.name`), never part of the content.
 
@@ -181,12 +181,12 @@ If the story has them, you don't have to do anything: play, and they come to you
 Swiping, deleting or branching works as you would expect: what was reached belongs to the message, so removing that message takes it back.
 
 ## 7. The Story Hub
-The button next to the chat input (visible only in Storyline chats) opens the dashboard of the current session. Its badge shows the number of recorded NPCs (hidden while there are none). A warning state means functions are on but the model cannot call tools.
+The button next to the chat input (visible only in Storyline chats) opens the dashboard of the current session. Its badge shows the number of recorded NPCs (hidden while there are none). A warning state means add-ons are on but the model cannot call tools.
 
-- **Header** — banner, title, category · session name, chips (perspective, active functions, world state, no-function-calling warning).
+- **Header** — banner, title, category · session name, chips (perspective, active add-ons, world state, no-function-calling warning).
 - **Actions** — Edit, Library, New session.
 - Three tabs (the Hub remembers the one you were on while it stays open):
-  - **Session** — **Journey** (only if the story has milestones or endings: what you have reached, click one to jump to its message; the hints for what is open now; how many are still hidden; endings found; and a switch to hide milestone cards in the chat, for every story), **Prompt budget** (a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything), **Perspective**, and **Story Functions** (only if the story has any): one line per function with its switch; the ⓘ icon shows what the function does.
+  - **Session** — **Journey** (only if the story has milestones or endings: what you have reached, click one to jump to its message; the hints for what is open now; how many are still hidden; endings found; and a switch to hide milestone cards in the chat, for every story), **Prompt budget** (a bar of story blocks vs. chat history against the model's real context window; **Measure** builds the prompt now without sending anything), **Perspective**, and **Add-ons** (only if the story has any): one line per add-on with its switch; the ⓘ icon shows what the add-on does.
   - **Cast** — the player card + linked characters, and **Story NPCs** (only when the name generator is used or NPCs exist).
   - **Advanced** — **This chat's prompt overrides**, **Diagnostics** (**Prompt debug**, **NPC data**) and **Detach from this chat**.
 - See sections 8–12 for each block.
@@ -203,20 +203,20 @@ Choose first, second (default) or third person — per chat. Change it from the 
 
 Takes effect on the next message and survives restarts.
 
-## 9. Story functions
+## 9. Add-ons
 
-Each storyline can add built-in **functions** (Editor → Extras → Story Functions). Picking a mode adds the function: **Off by default** / **On by default** (players can switch it per chat in the Hub) or **Always on** (locked). **Remove** takes it out of the storyline.
+Each storyline can add built-in **add-ons** (Editor → Extras → Add-ons). Picking a mode adds the add-on: **Off by default** / **On by default** (players can switch it per chat in the Hub) or **Always on** (locked). **Remove** takes it out of the storyline.
 
-| Function | What it adds | Needs |
+| Add-on | What it adds | Needs |
 | --- | --- | --- |
 | **Character Name Generator** | The AI can invent fitting names via a real tool (`generate_character_name`) and the story records them as NPCs | Tool-calling-capable model (text fallback exists, less reliable on reasoning models) |
 | **World State** | Live sheets, scenes and world time projected into context | [Character State](#17-optional-integrations) extension |
 | **Dice Roller** | When/how to roll dice instructions; dice markers never re-enter the prompt | [Dice Weaver](#17-optional-integrations) extension |
 | **Memory Keeper** | A "Story Memories" context block with tiered recall | [Memory Weaver](#17-optional-integrations) extension |
 
-Each function also supports a **custom instruction** (≤500 tokens); story-wide **Game mechanics** and a **Functions reminder** live under Extras → Story Functions. If a companion extension is missing, the function is simply inactive — the story runs exactly as before, with no junk sections, and none of its instructions are sent to the AI. The player's on/off choice in the Hub is kept, so the function starts working as soon as the extension is available.
+Each add-on also supports a **custom instruction** (≤500 tokens); story-wide **Game mechanics** and an **Add-ons reminder** live under Extras → Add-ons. If a companion extension is missing, the add-on is simply inactive — the story runs exactly as before, with no junk sections, and none of its instructions are sent to the AI. The player's on/off choice in the Hub is kept, so the add-on starts working as soon as the extension is available.
 
-Function rows in the editor and the Hub show what is missing, with a one-click fix:
+Add-on rows in the editor and the Hub show what is missing, with a one-click fix:
 
 | Status | Meaning | Button |
 |---|---|---|
@@ -268,7 +268,7 @@ How it works on every generation:
 /storyline attach <title|id>        — attach a storyline to the current chat (confirms if one is attached)
 /storyline detach                   — detach after confirmation (chat becomes normal again)
 /storyline perspective 1|2|3        — set narrative perspective
-/storyline seedcast                 — force-seed all linked cast into Character State (skips the function gate)
+/storyline seedcast                 — force-seed all linked cast into Character State (skips the add-on gate)
 /storyline data                     — story NPC viewer: list + raw JSON
 /storyline debug                    — prompt debug: budget bar, every block with its own Copy, full prompt Copy
 /storyline lang en|vi               — switch the Storyline interface language (alias: language)
@@ -283,7 +283,7 @@ Storylines are looked up by id or title (case-insensitive); if no title matches 
 - **Prompt budget** — story blocks vs. history against the model's **real** prompt window (the chat-completion context size for chat APIs, minus the reply length). When the prompt would overflow, low-priority blocks are cut in a fixed order (NPCs → extra characters → lorebooks → directory → memories → older truths → scene/time → world-state side entities) and the prompt carries a `## Prompt Budget` note. The newest three truths and the open milestones are never cut.
 - **Prompt blocks (in order)** — every block collapsible, with its token size and its own **Copy** button, then the chat history and the final output rules.
 - **Milestones and endings** (only if the story has them) — how many were reached and how long ago. **Show spoilers** lists every one with its condition, the current stat value and its truth.
-- **Runtime** — player, per-chat overrides, active functions, characters in scene, NPC archive, lorebooks, and rows for the companion extensions that are present (the missing/disabled ones are listed in one *Unavailable* line).
+- **Runtime** — player, per-chat overrides, active add-ons, characters in scene, NPC archive, lorebooks, and rows for the companion extensions that are present (the missing/disabled ones are listed in one *Unavailable* line).
 - **Copy full prompt** — the exact prompt as the API receives it (also logged to the console).
 
 Dry runs (token counter, PromptManager) still run the override, so counts are accurate. If building the story prompt fails, the generation is **stopped with an error toast** instead of silently sending SillyTavern's default prompt.
@@ -299,7 +299,7 @@ Each storyline exports as a JSON file (Library → ⋯ → Export JSON, or Edito
 | Data | Location |
 | --- | --- |
 | Storyline definitions (incl. banner) | `settings.json` → `extension_settings.storyline` |
-| Session state (attached story, perspective, overrides, function toggles) | chat metadata key `storyline` |
+| Session state (attached story, perspective, overrides, add-on toggles) | chat metadata key `storyline` |
 | Milestones and endings reached | on the messages themselves (inside the chat file) |
 | Endings found, the milestone card switch, and which news you have seen | `settings.json` → `extension_settings.storyline` |
 | Story NPCs | chat-local variable `storylineState` (inside the chat file) |
@@ -311,11 +311,11 @@ Detaching removes only the metadata key. Deleting a storyline leaves chats intac
 
 All three integrations are optional, independently installed extensions. Storyline reads them only through their documented `globalThis` APIs and never imports them directly.
 
-Minimum versions this release is built for: **Character State 3.1.0**, **Dice Weaver 0.6.0**, **Memory Weaver 0.9.1**. An older version still runs, but shows *⚠ Update recommended* with an **Update** button (section 9).
+Minimum versions this release is built for: **Character State 3.1.0**, **Dice Weaver 0.6.0**, **Memory Weaver 0.10.1**. An older version still runs, but shows *⚠ Update recommended* with an **Update** button (section 9).
 
 ### Character State → *World State*
 
-- When the function is active and Character State is installed, the Storyteller context gains: **World Runtime State** (player sheet first, then relevant cast, then always-inject entities — all budget-truncated, plus a BFS-collapsed `Custom:` section and notes), a **Character State Directory** (one compact line per not-yet-injected sheet, teaching the AI to read it with `state_get`), **Current Scene**, and **World Time**.
+- When the add-on is active and Character State is installed, the Storyteller context gains: **World Runtime State** (player sheet first, then relevant cast, then always-inject entities — all budget-truncated, plus a BFS-collapsed `Custom:` section and notes), a **Character State Directory** (one compact line per not-yet-injected sheet, teaching the AI to read it with `state_get`), **Current Scene**, and **World Time**.
 - **Seeding**: linked cast sheets are created automatically (idempotently, never overwriting played state) when a session starts, when a chat opens, when the editor saves, or manually via Hub 🌱 / `/storyline seedcast`. Your `{{user}}` sheet is never seeded implicitly.
 - **State changes never happen implicitly**: the AI mutates state only through Character State's own validated tools, which work inside Storyline chats. Narrative prose is never auto-converted into state changes.
 - Without Character State: no sections, no crash. Without Storyline: Character State is untouched.
@@ -328,7 +328,7 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 ### Memory Weaver → *Memory Keeper*
 
-- Memory Weaver compresses the chat into memory entries in the background. Because Storyline's prompt override wipes its usual injection, this function re-projects the stored memories as a **Story Memories** block.
+- Memory Weaver compresses the chat into memory entries in the background. Because Storyline's prompt override wipes its usual injection, this add-on re-projects the stored memories as a **Story Memories** block.
 - Newer Memory Weaver versions (recall API) run a vector query and pack the budget themselves (bounded to 400 ms); older versions get a tiered local fallback: scene-mentioned facts first, then core memories, then a small recency anchor (~1000 tokens, entries truncated to 200 chars). Old core facts are still picked up in very long chats.
 - The AI never writes memories itself; you view/edit them in Memory Weaver's own dashboard (`/memories`).
 
@@ -345,7 +345,7 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 - **Linked lorebooks** do not support position/depth injection, recursion, vector matching, per-entry scan depth, sticky/cooldown or inclusion groups.
 - **Token budgets** are estimates weighted by script (~4 chars/token for English; Vietnamese, Chinese, Japanese, Korean and other scripts count more) — deliberate, no async tokenizer in the hot path.
 - **Relabel-on-render** fixes the "Narrator" chip only on newly rendered messages; attaching mid-chat leaves old chips until they re-render.
-- **Legacy sessions**: chats created before the single-file naming flow may hold orphan `<host> - <timestamp>` files (delete manually); dense function-toggle maps keep later-added functions off until a new session is created.
+- **Legacy sessions**: chats created before the single-file naming flow may hold orphan `<host> - <timestamp>` files (delete manually); dense add-on-toggle maps keep later-added add-ons off until a new session is created.
 - Tool-call recursion is bounded by SillyTavern's `RECURSE_LIMIT` (5); the name generator's text fallback inherits the current API/preset and can fail on reasoning models with a small completion budget.
 
 ## 19. FAQ & troubleshooting
@@ -374,6 +374,6 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 **A stat milestone never opens.** `/storyline debug` → **Milestones and endings** → **Show spoilers** shows the value it reads, or why it cannot read one (no sheet, no stat with that name, not a number).
 
-**A Hub section is missing.** Journey only appears when the storyline has milestones or endings; Story Functions only appear when the storyline has functions; Story NPCs only when the name generator is used or NPCs exist.
+**A Hub section is missing.** Journey only appears when the storyline has milestones or endings; Add-ons only appear when the storyline has add-ons; Story NPCs only when the name generator is used or NPCs exist.
 
 **My new banner doesn't show in old chats.** Save the storyline after changing the banner — the story avatar is updated on save; reload (F5) if your browser still shows the cached image.
