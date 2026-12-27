@@ -1,7 +1,7 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
 import { eventSource, event_types } from '../../../../script.js';
 import { initGenerationHooks } from './storyline/generation.js';
-import { relabelNarrativeMessage, stampPlayerMessage, isStorylineChat } from './storyline/chat.js';
+import { initSpeakerNames, relabelNarrativeMessage, stampPlayerMessage, isStorylineChat } from './storyline/chat.js';
 import { registerSlashCommands } from './storyline/commands.js';
 import { registerStorylineTools } from './storyline/functions.js';
 import { initMilestoneTracker } from './storyline/milestone-tracker.js';
@@ -19,6 +19,7 @@ import { addWandMenuEntry, addTopBarEntry, addExtensionsDrawer } from './ui/mana
 jQuery(() => {
     try {
         initGenerationHooks();
+        initSpeakerNames();
         initChatSettingsButton();
         addWandMenuEntry();
         addTopBarEntry();

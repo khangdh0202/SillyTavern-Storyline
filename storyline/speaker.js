@@ -19,9 +19,14 @@ function isReply(message) {
     return !message.is_user && message.extra?.type !== 'narrator';
 }
 
+/* Tin nào mang tên người kể khi đang gắn truyện. */
+export function isNarrated(message) {
+    return isReply(message) && !message.is_system;
+}
+
 /* Trả true nếu có đổi. */
 export function applySpeakerLabel(message, label) {
-    if (!isReply(message) || message.is_system || message.name === label) return false;
+    if (!isNarrated(message) || message.name === label) return false;
     /* Tên đang có là tên Storyline đặt lần trước (tác giả đổi nhãn, gắn truyện
        khác): giữ tên gốc đã ghi. Không thì đó chính là tên gốc, kể cả khi
        SillyTavern vừa đổi nó theo tên mới của thẻ nhân vật. */

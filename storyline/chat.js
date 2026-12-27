@@ -7,7 +7,7 @@ import { CHAT_METADATA_KEY, DEFAULT_CHAT_SETTINGS, VALID_PERSPECTIVES, PERSPECTI
 import { getStoryline, saveStoryline } from './storage.js';
 import { ensureStorylineHost, ensureStorylineHostCard, sanitizeChatName } from './host.js';
 import { applyPlayerCard, fillPlayerMacros, loadPlayer, resolvePlayer } from './player.js';
-import { applySpeakerLabel, getSpeakerLabel, restoreSpeaker } from './speaker.js';
+import { applySpeakerLabel, getSpeakerLabel, isNarrated, restoreSpeaker } from './speaker.js';
 import { pickSessionStart } from '../ui/start-session.js';
 import { tr } from './i18n.js';
 
@@ -405,6 +405,27 @@ function restoreAllSpeakers(label) {
 /* Tin cũ chưa tải ra màn hình thì không có phần tử: SillyTavern tự vẽ đúng tên
    khi tải tới. */
 function drawMessageName(messageId) {
-    const element = document.querySelector(`#chat .mes[mesid="${messageId}"] .ch_name .name_text`);
-    if (element) element.textContent = chat[messageId].name;
+    drawName(document.querySelector(`#chat .mes[mesid="${messageId}"]`), chat[messageId].name);
+}
+
+function drawName(messageElement, name) {
+    const element = messageElement?.querySelector('.ch_name .name_text');
+    if (element) element.textContent = name;
+}
+
+/* Tên người kể hiện NGAY khi tin được vẽ. Lúc streaming, SillyTavern vẽ tin mang
+   tên thẻ nhân vật, viết xong mới phát CHARACTER_MESSAGE_RENDERED, giữa chừng
+   không có event nào. Observer chạy trước lần vẽ kế của trình duyệt.
+   CHỈ đổi chữ trên màn hình. `message.name` vẫn đợi relabelNarrativeMessage:
+   Character State đọc nó trong MESSAGE_RECEIVED để biết nhân vật nào vừa nói. */
+export function initSpeakerNames() {
+    new MutationObserver((records) => {
+        const chatState = readChatState();
+        const storyline = chatState ? getStoryline(chatState.storylineId) : null;
+        if (!storyline) return;
+        for (const node of records.flatMap(({ addedNodes }) => [...addedNodes])) {
+            const message = chat[node.getAttribute?.('mesid')];
+            if (message && isNarrated(message)) drawName(node, getSpeakerLabel(storyline));
+        }
+    }).observe(document.getElementById('chat'), { childList: true });
 }

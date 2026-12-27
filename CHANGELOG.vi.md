@@ -4,6 +4,11 @@
 
 Những thay đổi đáng chú ý. Số phiên bản khớp với `manifest.json`.
 
+## [0.5.2] — Chưa phát hành
+
+### Sửa lỗi
+- Câu trả lời mang tên người kể ngay từ lúc hiện ra. Trước đây khi bật streaming, nó hiện tên thẻ nhân vật cho tới lúc AI viết xong.
+
 ## [0.5.1] — 2026-12-27
 
 ### Sửa lỗi

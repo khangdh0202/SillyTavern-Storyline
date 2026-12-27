@@ -4,6 +4,11 @@
 
 All notable changes to this project. Versions match `manifest.json`.
 
+## [0.5.2] — Unreleased
+
+### Fixed
+- A reply shows the storyteller's name from its first moment. With streaming on, it showed the name of the character card until the AI had finished writing.
+
 ## [0.5.1] — 2026-12-27
 
 ### Fixed
