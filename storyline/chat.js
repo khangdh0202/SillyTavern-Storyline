@@ -1,5 +1,5 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
-import { chat, chat_metadata, clearChat, addOneMessage, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats, is_send_press } from '../../../../../script.js';
+import { chat, chat_metadata, clearChat, addOneMessage, saveChatConditional, saveChatDebounced, selectCharacterById, openCharacterChat, characters, createOrEditCharacter, getPastCharacterChats, is_send_press, name2 } from '../../../../../script.js';
 import { saveMetadataDebounced } from '../../../../../scripts/extensions.js';
 import { Popup, POPUP_TYPE } from '../../../../../scripts/popup.js';
 import { getContext } from '../../../../../scripts/st-context.js';
@@ -7,6 +7,7 @@ import { CHAT_METADATA_KEY, DEFAULT_CHAT_SETTINGS, VALID_PERSPECTIVES, PERSPECTI
 import { getStoryline, saveStoryline } from './storage.js';
 import { ensureStorylineHost, ensureStorylineHostCard, sanitizeChatName } from './host.js';
 import { applyPlayerCard, fillPlayerMacros, loadPlayer, resolvePlayer } from './player.js';
+import { applySpeakerLabel, getSpeakerLabel, restoreSpeaker } from './speaker.js';
 import { pickSessionStart } from '../ui/start-session.js';
 import { tr } from './i18n.js';
 
@@ -184,7 +185,7 @@ async function seedScenario(chatState, choice = undefined) {
     const player = await loadPlayer(storyline, chatState);
     const context = getContext();
     const message = {
-        name: storyline.settings?.speakerLabel || 'Narrator',
+        name: name2,
         is_user: false,
         is_system: false,
         send_date: context.humanizedDateTime(),
@@ -195,6 +196,7 @@ async function seedScenario(chatState, choice = undefined) {
         mes: fillPlayerMacros(scenario.content, player),
         extra: { api: 'storyline', model: 'scenario', gen_id: Date.now() },
     };
+    applySpeakerLabel(message, getSpeakerLabel(storyline));
     chat.push(message);
     addOneMessage(message);
 }
@@ -344,8 +346,11 @@ export async function attachStorylineToCurrentChat(storylineId) {
 }
 
 export async function detachStorylineFromCurrentChat() {
-    if (!isStorylineChat()) return false;
+    const chatState = readChatState();
+    if (!chatState) return false;
+    restoreAllSpeakers(getSpeakerLabel(getStoryline(chatState.storylineId)));
     delete chat_metadata[CHAT_METADATA_KEY];
+    /* Lưu cả file chat, gồm những tên vừa trả lại. */
     await getContext().saveMetadata();
     toastr.info(tr('Storyline detached. This chat behaves as a normal chat again.'), 'Storyline');
     return true;
@@ -384,17 +389,22 @@ export function relabelAllNarrativeMessages() {
 
 export function relabelNarrativeMessage(messageId) {
     const chatState = readChatState();
-    if (!chatState) return;
-    const mes = chat[messageId];
-    if (!mes || mes.is_user || mes.is_system || mes.extra?.type === 'narrator') return;
-    const storyline = getStoryline(chatState.storylineId);
-    if (!storyline) return;
-    const label = storyline.settings?.speakerLabel || 'Narrator';
-    if (mes.name === label) return;
-    mes.name = label;
-    const element = document.querySelector(`#chat .mes[mesid="${messageId}"] .ch_name .name_text`);
-    if (element) {
-        element.textContent = label;
-    }
+    const storyline = chatState ? getStoryline(chatState.storylineId) : null;
+    if (!storyline || !chat[messageId]) return;
+    if (!applySpeakerLabel(chat[messageId], getSpeakerLabel(storyline))) return;
+    drawMessageName(messageId);
     saveChatDebounced();
+}
+
+function restoreAllSpeakers(label) {
+    chat.forEach((message, messageId) => {
+        if (restoreSpeaker(message, { label, characterName: name2 })) drawMessageName(messageId);
+    });
+}
+
+/* Tin cũ chưa tải ra màn hình thì không có phần tử: SillyTavern tự vẽ đúng tên
+   khi tải tới. */
+function drawMessageName(messageId) {
+    const element = document.querySelector(`#chat .mes[mesid="${messageId}"] .ch_name .name_text`);
+    if (element) element.textContent = chat[messageId].name;
 }

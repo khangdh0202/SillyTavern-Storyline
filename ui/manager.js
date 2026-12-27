@@ -281,8 +281,9 @@ function handleRowAction(action, storyline, buttonEl) {
                     }
                     sessionCache.delete(String(storyline.hostAvatar ?? ''));
                 }
-                deleteStoryline(storyline.id);
+                /* TRƯỚC khi xoá: gỡ truyện còn cần nhãn người kể của nó. */
                 if (readChatState()?.storylineId === storyline.id) await detachStorylineFromCurrentChat();
+                deleteStoryline(storyline.id);
                 refreshChatSettingsButton();
                 refreshManager();
             });
