@@ -39,6 +39,7 @@ Mỗi bí mật của truyện nằm trong một **cột mốc**: khoảnh khắ
 - **Cột mốc và kết cục** — truyện có những bí mật mà AI chưa biết, và có cách để khép lại.
 - **Chọn thẻ nào thì mang tên thẻ đó** — truyện gọi bạn bằng tên trên thẻ, tin nhắn của bạn mang tên và ảnh của thẻ, còn persona không bị gửi kèm nữa.
 - **Sửa lỗi** — `{{char}}` trong thẻ của nhân vật là tên của chính nhân vật đó, và chỉ số dạng chữ của Character State tới AI đúng là chữ. Từ 0.5.1, gỡ truyện thì câu trả lời của AI lấy lại tên cũ.
+- **Từ 0.5.3** — tắt function calling thì chỉ số và đồng hồ vẫn chạy (cùng Character State 3.7.3), và có trang [model đã thử](MODELS.vi.md).
 
 Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
@@ -83,12 +84,13 @@ Mọi phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - 🎭 **Góc nhìn theo chat** — ngôi 1, ngôi 2 (mặc định) hay ngôi 3, đổi giữa truyện từ Hub hoặc `/storyline perspective 2`.
 - 🧠 **Tiết kiệm token** — block nhân vật quét theo độ liên quan, cắt theo budget, **budget planner cắt bớt phần cắt được để prompt vừa cửa sổ thật của model** (có ghi chú `## Prompt Budget` khi phải cắt), 30 NPC mới nhất vào prompt còn toàn bộ registry lưu trong file chat, recall trí nhớ theo tầng — `/storyline debug` hiện đúng thứ tự block, số token và các lần cắt budget, kèm nút Copy cho prompt đã flatten.
 - 🖼 **Theo ý bạn** — banner truyện (làm avatar của truyện trong chat), nhiều opening, narration style tuỳ chỉnh theo truyện và theo chat, editor mở rộng với bộ đếm token trực tiếp, danh sách readiness.
-- 🤝 **Tích hợp có kiểm soát** — đọc world state chỉ là chiếu dữ liệu; thay đổi state chỉ qua tool của Character State; độ ngẫu nhiên xúc xắc chỉ từ Dice Weaver; AI không bao giờ tự ghi memories.
+- 🤝 **Tích hợp có kiểm soát** — đọc world state chỉ là chiếu dữ liệu; thay đổi state chỉ qua đường cập nhật có kiểm tra của Character State; độ ngẫu nhiên xúc xắc chỉ từ Dice Weaver; AI không bao giờ tự ghi memories.
 
 ## Tương thích
 
 - SillyTavern **1.18.0+**
-- API chat completion: trải nghiệm đầy đủ (tool calling tự nhận diện). API text completion: chạy được, nhưng function calling hạ cấp thành hướng dẫn inline (cột mốc khi đó lộ sự thật chậm một câu) và instruct-mode wrapping bị bỏ qua.
+- API chat completion: trải nghiệm đầy đủ (tool calling tự nhận diện). API text completion: chạy được. Khi không có function calling, cột mốc, xúc xắc, chỉ số và đồng hồ dùng thẻ chữ ẩn thay thế (cột mốc khi đó lộ sự thật chậm một câu); instruct-mode wrapping bị bỏ qua.
+- Model đã thử, cài đặt nên dùng và kết quả: **[MODELS.vi.md](MODELS.vi.md)**.
 - Chat đơn nhân vật (group chat không host được Storyline).
 
 ## Cài đặt
@@ -117,12 +119,13 @@ Clone repository bằng git vào thư mục extensions, rồi reload SillyTavern
 
 📖 **[USER_GUIDE.vi.md](USER_GUIDE.vi.md)** — tài liệu đầy đủ bằng tiếng Việt.
 🌐 **[USER_GUIDE.md](USER_GUIDE.md)** — the full manual in English.
+🧪 **[MODELS.vi.md](MODELS.vi.md)** — model AI nào đã được thử, với cài đặt gì, và kết quả ra sao.
 
 ## Các extension bạn bè (tuỳ chọn)
 
 Storyline được thiết kế là lớp thuật chuyện bên trên ba extension tuỳ chọn, hoàn toàn độc lập:
 
-- **Character State** → tiện ích *World State*: sheet sống cho người chơi, cast và side NPC, scene và đồng hồ trong game, được chiếu vào context người kể mỗi lượt. Thay đổi state chỉ qua tool có kiểm tra của chính nó.
+- **Character State** → tiện ích *World State*: sheet sống cho người chơi, cast và side NPC, scene và đồng hồ trong game, được chiếu vào context người kể mỗi lượt. Thay đổi state chỉ qua đường cập nhật có kiểm tra của chính nó.
 - **Dice Weaver** → tiện ích *Dice Roller*: nguồn duy nhất của độ ngẫu nhiên xúc xắc với thẻ kết quả trong chat; Storyline thêm hướng dẫn khi nào gieo và gạch marker xúc xắc khỏi lịch sử.
 - **Memory Weaver** → tiện ích *Memory Keeper*: trí nhớ dài hạn ghi nền, được chiếu lại thành block **Story Memories** giới hạn budget với recall theo tầng.
 

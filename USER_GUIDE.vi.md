@@ -97,9 +97,11 @@ Bấm vào một hàng để mở:
 - **Reached when** — một trong hai loại:
   - **A moment in the story** (một khoảnh khắc): sự kiện mở ra bí mật. **Viết khoảnh khắc, đừng viết đáp án**, vì AI đọc dòng này từ đầu. Nên: *{{user}} gặp riêng Hội trưởng và hỏi về ngọn đèn.* Đừng: *{{user}} biết được Hội trưởng đã dập tắt ngọn đèn.* Tốt nhất là việc người chơi làm: mở, hỏi, đi tới đâu đó.
   - **A stat reaches a value** (chỉ số chạm mức): nhân vật, một chỉ số dạng số, ≥ / ≤ / =, và giá trị, ví dụ *Lise · Trust ≥ 70*. Chỉ số là của [Character State](#17-tích-hợp-tuỳ-chọn), một extension riêng giữ bảng chỉ số cho từng nhân vật; bản thân Storyline không có chỉ số nào, nên lựa chọn này chỉ hiện khi Character State đang chạy. Chọn một người trong cast, *You (the player)*, hoặc gõ tên bất kỳ; ô chỉ số gợi ý các chỉ số dạng số trên bảng của nhân vật đó. Storyline tự so con số, AI không can dự. Nên bật sẵn add-on **World State** để người kể chuyện theo dõi con số.
-- **The truth** — chính là điều bí mật. Với kết cục: cảnh cuối nên diễn ra thế nào.
-- **Clues to plant** — những gì được hé ra sớm. Mỗi cột mốc nên có một hai manh mối; không có thì người kể chẳng có gì để gợi, và bí mật từ trên trời rơi xuống.
+- **The truth** — bí mật cần tiết lộ hoặc biến cố sẽ xảy ra. Với kết cục, hãy mô tả cảnh cuối.
+- **Clues to plant** (tối đa 2.000 ký tự) — những gì được hé ra sớm. Mỗi cột mốc nên có một hai manh mối; không có thì người kể chẳng có gì để gợi, và bí mật từ trên trời rơi xuống.
 - **Hint for the player** — một dòng hiện trong Story Hub khi mục này đang mở. Bỏ trống thì hiện "???".
+
+**Khi vừa tới cột mốc**, người kể nhận sự thật ngay trong lời dặn viết cảnh cho một câu trả lời. Từ câu kế, sự thật trở thành điều đã biết và người kể mới thấy mốc tiếp theo cùng manh mối của nó.
 
 Muốn cần hai điều kiện ("cô ấy tin bạn *và* chịu kể") thì nối chuỗi: một cột mốc chỉ số, rồi một cột mốc khoảnh khắc mở sau nó.
 
@@ -152,7 +154,7 @@ Gõ nhân vật của bạn làm gì; assistant hồi đáp bằng văn xuôi th
 
 1. Danh tính người kể + chỉ thị góc nhìn
 2. Story Context (mạch truyện AI)
-3. Truths Now Known và Story Milestones — chỉ khi truyện có cột mốc hoặc kết cục: các sự thật đã tới, rồi các khoảnh khắc đang mở kèm manh mối
+3. Truths Now Known và Story Milestones — các sự thật đã biết, rồi cảnh vừa tới hoặc các mục đang mở kèm manh mối (nếu có)
 4. Story Guidelines
 5. Linked Lorebooks — mỗi lorebook liên kết có entry khớp là một block `Lorebook: <tên>`
 6. Chỉ thị của các tiện ích đang bật (Story Functions)
@@ -225,7 +227,7 @@ Dòng tiện ích trong editor và Hub hiện cái gì đang thiếu, kèm nút 
 | **Nên cập nhật** (*Outdated*) | Đã cài và chạy được, nhưng cũ hơn phiên bản tối thiểu (mục 17) — có thể thiếu một số tính năng | **Cập nhật** — hỏi xác nhận, tải bản mới nhất rồi tải lại trang |
 | **Tự tắt** (*Switched off*) | Đã cài và đã load, nhưng tự tắt trong cài đặt riêng của nó | — bật trong cài đặt của extension đó |
 
-Nếu model không hỗ trợ function calling, tool bị loại nhưng hướng dẫn vẫn hiện kèm ghi chú "không được fake tool results", và nút cạnh ô nhập chat chuyển sang trạng thái cảnh báo. Cột mốc vẫn chạy: AI đánh dấu chúng ngay trong lời kể.
+**Khi không có function calling** (model không hỗ trợ, hoặc *Enable function calling* đang tắt trong AI Response Configuration), chỉ Name Generator tạm dừng, và nút cạnh ô nhập chat báo cảnh báo cho nó. Phần còn lại chuyển sang các thẻ chữ ngắn AI viết ở cuối câu trả lời, bạn không nhìn thấy: cột mốc, xúc xắc, thay đổi chỉ số và đồng hồ (hai thứ sau cần Character State 3.7.3 trở lên). Model có hỗ trợ thì cứ bật function calling: cột mốc và xúc xắc chạy đều hơn hẳn ([MODELS.vi.md](MODELS.vi.md) cho thấy hơn bao nhiêu, theo từng model).
 
 ## 10. Prompt tuỳ chỉnh theo chat
 Hub → **This chat's prompt overrides** (thu gọn; tự mở khi đang có override), chỉ cho chat này:
@@ -317,12 +319,12 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 
 - Khi tiện ích bật và Character State đã cài, context người kể có thêm: **World Runtime State** (player sheet đứng đầu, rồi cast liên quan, rồi thực thể always-inject — đều cắt theo budget, kèm section `Custom:` thu gọn BFS và notes), một **Character State Directory** (một dòng gọn cho mỗi sheet chưa được chèn, dạy AI đọc bằng `state_get`), **Current Scene**, và **World Time**.
 - **Seeding**: sheet của cast liên kết được tạo tự động (idempotent, không bao giờ đè state đã chơi) khi session bắt đầu, khi chat mở, khi editor save, hoặc thủ công qua Hub 🌱 / `/storyline seedcast`. Sheet `{{user}}` của bạn không bao giờ được seed ngầm.
-- **Thay đổi state không bao giờ ngầm diễn ra**: AI chỉ sửa state qua các tool có kiểm tra của chính Character State, hoạt động bình thường trong chat Storyline. Văn xuôi không bao giờ tự chuyển thành thay đổi state.
+- **Thay đổi state không bao giờ ngầm diễn ra**: AI chỉ sửa state qua đường cập nhật có kiểm tra của chính Character State: tool khi có function calling, còn không thì thẻ chữ (`<STATE_UPDATE>` và `<TIME>`), được ẩn khỏi chat. Văn xuôi không bao giờ tự chuyển thành thay đổi state.
 - Không có Character State: không section, không crash. Không có Storyline: Character State không bị đụng.
 
 ### Dice Weaver → *Dice Roller*
 
-- Storyline thêm lớp *khi nào gieo* (chỉ hành động bất định và có ý nghĩa) và lớp *cách gieo* theo mode: chỉ thị Function Call, fallback tag `<roll>`, hoặc chỉ thị forced-roll nguyên văn cho trigger từ khoá. Tool `roll_dice` thuộc về Dice Weaver và hoạt động trong chat Storyline.
+- Storyline thêm lớp *khi nào gieo* (chỉ hành động bất định và có ý nghĩa) và lớp *cách gieo* theo mode: chỉ thị Function Call khi dùng được tool, tag `<roll>` khi không, hoặc chỉ thị forced-roll nguyên văn cho trigger từ khoá. Tool `roll_dice` thuộc về Dice Weaver và hoạt động trong chat Storyline.
 - `stripDiceMarkers` đảm bảo marker xúc xắc không bao giờ quay lại prompt qua history.
 - Luật xúc xắc theo nhân vật cấu hình trong Dice Weaver áp dụng khi AI truyền đúng tên nhân vật liên kết (trigger từ khoá theo nhân vật bị giới hạn ở trigger toàn cục trong chat Storyline — giới hạn đã biết).
 
@@ -335,7 +337,7 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 ## 18. Giới hạn
 
 - **Group chat** không host được Storyline (Người Kể Chuyện là một pipeline thuật chuyện đơn, không phải chọn lượt nói).
-- **API text completion**: prompt override là văn xuôi thuần (bỏ qua instruct-mode wrapping); CFG guidance ≠ 1 không được override. Function calling cần API chat completion; trên text API nó hạ cấp thành hướng dẫn inline + cảnh báo.
+- **API text completion**: prompt override là văn xuôi thuần (bỏ qua instruct-mode wrapping); CFG guidance ≠ 1 không được override. Function calling cần API chat completion; trên text API các tiện ích dùng thẻ chữ thay thế (mục 9).
 - **Bảng token PromptManager** (kiểu OpenAI) hiển thị số đếm trước override — chỉ là thẩm mỹ.
 - **Không mô phỏng nền**: truyện chỉ tiến triển khi bạn gửi tin nhắn hoặc kích hoạt generation.
 - **Cột mốc giữ được bí mật, không giữ được trí tưởng tượng của AI.** Người kể không được cho biết sự thật sớm, nhưng vẫn có thể tự bịa một đáp án trước khi bạn tới nơi. Gặp vậy thì swipe.
@@ -353,6 +355,8 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 
 **Assistant trả lời có nhãn kiểu `Name:`.** Model đang trôi khỏi luật output. Thử Narration Style mạnh hơn, override Output Reminder, hoặc nhắc nó một lần trong chat.
 
+**Luật văn phong trong preset không có tác dụng.** Truyện gửi prompt riêng, thay cho prompt của preset. Hãy đặt luật vào **Narration Style** của truyện (Editor → **Narration**), hoặc Story Hub → **Advanced** nếu chỉ dùng cho một chat. Luật nào AI hay bỏ qua thì thêm vào **Output Reminder** ở cùng chỗ: phần này gửi sau cùng, ngay trước câu trả lời, nên có sức nặng hơn. Output Reminder riêng sẽ thay bản có sẵn, nên nhớ giữ lại những dòng có sẵn bạn vẫn cần (ô trong Story Hub đã điền sẵn).
+
 **Prompt không có nhân vật của tôi.** Chỉ nhân vật **được nhắc gần đây** (hoặc đánh dấu *Always include*) được chèn. Xem `/storyline debug` → Runtime → *Characters in scene* và block **Relevant Characters**: nhân vật hoặc không khớp, hoặc bị cắt theo budget, hoặc card đã bị xoá (tab Check của editor đánh dấu card bị thiếu).
 
 **Tôi Start session nhưng chat không có greeting.** Bạn đã chọn **Blank start**, hoặc truyện không có opening — hãy tự gõ nước đi đầu tiên. Cancel ở màn Start thì không tạo gì cả.
@@ -365,7 +369,11 @@ Phiên bản tối thiểu mà bản này được xây dựng cho: **Character 
 
 **Sheet trong Character State trống với session mới.** Sheet được seed từ starting state của card lúc session bắt đầu / chat mở / editor save. Card không có starting state thì được báo cáo — không bao giờ tự bịa. Dùng Hub 🌱 hoặc `/storyline seedcast` để seed tay.
 
-**World Time hiện ghi chú bootstrap.** Đồng hồ chưa khởi tạo; AI kéo thời gian qua `state_advance_time` ở lượt đầu tiên liên quan tới thời gian.
+**World Time hiện ghi chú bootstrap.** Đồng hồ chưa khởi tạo; AI sẽ đặt giờ ở câu trả lời đầu tiên có thời gian trôi qua.
+
+**Đồng hồ hoặc chỉ số không đổi.** AI phải tự báo từng thay đổi, và nó có thể quên. Nhiều model để yên đồng hồ khi câu trả lời chỉ dài một hai phút; chuyện đó bình thường. Nếu cảnh dài hay vết thương cũng bị bỏ qua: cho model suy nghĩ (*Reasoning Effort* mức medium), bật *Enable function calling* (cả hai ở AI Response Configuration), cập nhật Character State, rồi thử model mạnh hơn. Số đo ở [MODELS.vi.md](MODELS.vi.md). Lúc nào bạn cũng sửa tay được chỉ số trên sheet hoặc đồng hồ.
+
+**Nên dùng model nào?** Xem [MODELS.vi.md](MODELS.vi.md): những model đã thử với extension này, cài đặt và kết quả của chúng.
 
 **Truyện đã tới đoạn đó mà không thấy thẻ.** AI không báo. Vào Hub → **Journey** → **⋯ → Truyện đã tới đoạn này rồi**. Nếu không thấy thẻ cột mốc nào cả, kiểm tra công tắc *Hiện thẻ cột mốc trong chat* ở cùng chỗ.
 

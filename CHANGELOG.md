@@ -4,6 +4,22 @@
 
 All notable changes to this project. Versions match `manifest.json`.
 
+## [0.5.3] — 2026-12-30
+
+### Added
+- **The add-ons no longer stop when function calling is off.** With Character State, the storyteller now reports stat changes and the time in short text blocks that stay hidden from the chat. Before this, the clock and the sheets simply stood still. Needs Character State 3.7.3 or newer. Milestones and dice still work far more reliably with function calling on.
+- **[Tested models](MODELS.md)**: which AI models were tried, with which settings, and how well they did.
+
+### Changed
+- When a milestone is reached, the storyteller gets its whole truth for that scene, and the next moments stay hidden until the scene is told. It is also reminded, right before it writes, to tell that scene.
+- The clues of a milestone can be up to 2,000 characters long.
+- The storyteller is asked to write in plainer words, with fewer comparisons. Your own *Output Reminder* still replaces this.
+- Dice: the AI is taught one way to roll at a time, and to roll without a modifier when the character has no number for the stat, instead of making one up.
+
+### Fixed
+- The card that only holds the save file was listed to the AI as if it were a character with a sheet, and the AI sometimes wrote stat changes to it. It is left out now.
+- Marking a milestone by hand in a chat that has no message yet now shows a message, instead of doing nothing.
+
 ## [0.5.2] — 2026-12-27
 
 ### Fixed

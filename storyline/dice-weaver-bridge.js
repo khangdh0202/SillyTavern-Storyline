@@ -3,6 +3,10 @@ import { getActiveFunctionsForChat, isToolPathUsable } from './functions.js';
 
 const DICE_FUNCTION_ID = 'dice_roller';
 
+const ROLL_WHEN = 'an action whose outcome is genuinely uncertain and meaningful';
+const ACTOR_HINT = 'the exact name of whoever attempts the action, including the player\'s character';
+const SCALE_HINT = 'the highest that stat can go (10, 20, 100...)';
+
 /* Marker format is owned by Dice Weaver (`[dice:#id outcome total vsDC]`).
    This fallback regex is only used when DiceWeaverAPI.stripMarkers is not
    available; keep it in sync with st-diceweaver/dice.js MARKER_RE. */
@@ -89,23 +93,18 @@ export function buildDiceContext(storyline, chatState, generationType = null) {
         return { sections: [{ id: 'dice', title: 'Dice Rolls', text: forcedDirective }], info };
     }
 
-    const paragraphs = [];
-
-    if (info.usesTool) {
-        paragraphs.push([
-            'Dice rolls: after you finish narrating an action whose outcome is genuinely uncertain and meaningful, call the roll_dice tool as the LAST part of your reply, as the only tool call of that reply.',
-            'Args: character = the exact name of the acting character from this story (per-character dice rules apply to them); action = short and vivid; dc = difficulty; optional advantage ("adv"/"dis"), stat_label ("STR 3"), stat_value (number), formula ("1d20+3"), note.',
-            'The system rolls and renders the result to the player. NEVER invent dice numbers, totals or outcomes yourself, and do not narrate the result — the roll card appears after your message.',
-        ].join('\n'));
-    }
-
-    paragraphs.push([
-        info.usesTool ? 'Fallback when you cannot call the tool: ' : 'Dice rolls: ',
-        'end your reply with exactly one roll line and write nothing after it:',
-        '<roll char="Character name" stat="STR 3" stat_value="3" dc="10" adv="" note="brief reason">the action being attempted</roll>',
-        'char is the exact name of the acting character from this story (per-character dice rules apply to them).',
+    /* One way to roll at a time: given both, DeepSeek wrote the tool call as a broken <roll_dice> tag. */
+    const lines = info.usesTool ? [
+        `Dice rolls: after you finish narrating ${ROLL_WHEN}, call the roll_dice tool as the LAST part of your reply, as the only tool call of that reply.`,
+        `Args: character = ${ACTOR_HINT}; action = short and vivid; dc = difficulty; optional advantage ("adv"/"dis"), note.`,
+        `Stats: if the notes give that character a number for a fitting stat, always pass it: stat_label = its name and value, stat_value = the bare number, stat_max = ${SCALE_HINT}. A word like "skilled" is not a number: without a number in the notes, leave all three out. Never invent one.`,
+        'The system rolls and renders the result to the player. NEVER invent dice numbers, totals or outcomes yourself, and do not narrate the result — the roll card appears after your message.',
+    ] : [
+        `Dice rolls: after you finish narrating ${ROLL_WHEN}, end your reply with exactly one roll line and write no more story after it:`,
+        '<roll char="Character name" stat="" stat_value="" stat_max="" dc="10" adv="" note="brief reason">the action being attempted</roll>',
+        `char is ${ACTOR_HINT}. If the notes give that character a number for a fitting stat, always fill in all three: stat="Strength 8" stat_value="8" stat_max="10", where stat_max is ${SCALE_HINT}. If the notes give no number, leave them empty. Never invent one.`,
         'The system rolls and replaces the line with a result card. Never write dice numbers, totals or outcomes yourself.',
-    ].join('\n'));
+    ];
 
-    return { sections: [{ id: 'dice', title: 'Dice Rolls', text: paragraphs.join('\n\n') }], info };
+    return { sections: [{ id: 'dice', title: 'Dice Rolls', text: lines.join('\n') }], info };
 }

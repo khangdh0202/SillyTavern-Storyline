@@ -1,17 +1,65 @@
 /* Storyline — Copyright (C) 2026 kdturtle — GPL-3.0, see LICENSE. */
-import { getActiveFunctionsForChat } from './functions.js';
+import { getActiveFunctionsForChat, isFunctionCallingAvailable } from './functions.js';
 import { estimateTokens, truncateToTokenBudget } from './tokens.js';
 import { readChatState, isStorylineChat } from './chat.js';
 import { getStoryline } from './storage.js';
-import { isSameStatName } from './milestones.js';
+import { isInternalHost } from './host.js';
+import { isSameStatName, writesNewReply } from './milestones.js';
 
 export const WORLD_STATE_FUNCTION_ID = 'world_state';
 const MAX_ALWAYS_INJECT_ENTITIES = 6;
-/* Compact per-entity lines for sheets that exist but are NOT injected:
-   the model reads any of them on demand with state_get. */
+/* Compact per-entity lines for sheets that exist but are NOT injected. */
 const MAX_DIRECTORY_ENTITIES = 50;
 /* CS protocol name for the player entity ({{user}} resolves to this). */
 const USER_PROTOCOL_NAME = 'USER';
+const TEXT_PROTOCOL = 'text_protocol';
+
+/* AI đổi bảng chỉ số và đồng hồ bằng đường nào trong lượt này. Mỗi lượt chỉ dạy
+   MỘT đường: nhắc tool khi không có tool thì giờ và chỉ số đứng im. */
+const CHANNELS = {
+    TOOL: {
+        facts: 'changes happen only via the Character State tools.',
+        seed: 'create it with a state_update call when the character first matters',
+        unread: 'read with state_get',
+        directory: 'read the full sheet of any entity with the state_get tool (exact name as listed). Never invent stats for these entities; read them first.',
+        clockStale: ' The clock is stale — advance it with state_advance_time when the story moves on.',
+        clockStart: 'The in-story world clock exists but is not initialized yet. When the story establishes a starting moment, set it with the state_advance_time tool (it creates the clock on first use).',
+    },
+    TEXT: {
+        facts: 'changes happen only through the <STATE_UPDATE> block taught in the State Updates section.',
+        seed: 'create it with a <STATE_UPDATE> block when the character first matters',
+        unread: 'not shown here',
+        directory: 'never invent stats for these entities.',
+        /* Đồng hồ: Character State tự viết cả giờ hiện tại lẫn lời dặn. */
+    },
+    /* Không có tool, và lượt này không viết câu trả lời mới (continue /
+       impersonate) hoặc Character State bản cũ chưa cho lấy lời dặn. */
+    NONE: {
+        facts: 'nothing changes them in this reply.',
+        seed: 'do not invent stats for them',
+        unread: 'not shown here',
+        directory: 'never invent stats for these entities.',
+        clockStale: '',
+        clockStart: '',
+    },
+};
+
+/* `protocol`: lời dặn dùng thẻ chữ do Character State viết, chỉ có ở đường TEXT. */
+function pickChannel(api, generationType) {
+    if (isFunctionCallingAvailable()) return { channel: CHANNELS.TOOL, protocol: null };
+    const protocol = supports(TEXT_PROTOCOL) && writesNewReply(generationType)
+        ? safeCall('text protocol', () => api.integration.textProtocol()).value
+        : null;
+    return protocol ? { channel: CHANNELS.TEXT, protocol } : { channel: CHANNELS.NONE, protocol: null };
+}
+
+/* Dòng [CSEVENT:...] giữ chỗ cho thẻ trong tin đã lưu, không phải lời kể. */
+export function stripStateMarkers(text) {
+    const hide = supports(TEXT_PROTOCOL) ? getApi().integration.hideEventMarkers : null;
+    if (!hide) return text;
+    const probe = safeCall('hide markers', () => hide(text));
+    return probe.ok ? probe.value : text;
+}
 
 /* Cast seeding on chat open: every linked card gets its runtime state (from
    the card's own startingState) the moment the chat opens — no waiting for
@@ -258,7 +306,7 @@ function resolveLinkEntity(api, link) {
     return null;
 }
 
-function renderStateLines(state) {
+function renderStateLines(state, unreadHint) {
     const lines = [];
 
     const stats = state?.stats && typeof state.stats === 'object' ? state.stats : {};
@@ -313,7 +361,7 @@ function renderStateLines(state) {
     /* Structured custom data (v0.1.17): render the REAL leaf values — before
        this, the prompt never showed the custom object at all, so the model
        had to state_get every turn and wrote tracker updates blind. */
-    flattenCustomLines(custom, '', customLines, 24);
+    flattenCustomLines(custom, '', customLines, 24, unreadHint);
 
     if (customLines.length) {
         lines.push('Custom:');
@@ -335,7 +383,7 @@ function renderStateLines(state) {
    the lines (depth-first let "firsts" eat the whole budget and events/genital
    were never visible → the model invented parallel trackers). Large deeper
    containers collapse to a summary line "(N fields)". */
-function flattenCustomLines(custom, prefix, out, limit) {
+function flattenCustomLines(custom, prefix, out, limit, unreadHint) {
     let frontier = [[prefix, custom]];
 
     while (frontier.length && out.length < limit) {
@@ -360,7 +408,7 @@ function flattenCustomLines(custom, prefix, out, limit) {
             /* Big containers deeper than the top level collapse to a summary
                so their EXISTENCE and path stay visible without flooding. */
             if (path && path.includes(".") && children.length > 8) {
-                out.push(`custom.${path} (${children.length} fields \u2014 read with state_get)`);
+                out.push(`custom.${path} (${children.length} fields \u2014 ${unreadHint})`);
                 continue;
             }
 
@@ -375,10 +423,10 @@ function flattenCustomLines(custom, prefix, out, limit) {
 
 /* `link.note` arrives with its macros already filled ({{char}} = that character),
    so only the text around it goes through `fillMacros`. */
-function renderEntityBlock(entity, link, fillMacros, tokenBudget) {
+function renderEntityBlock(entity, link, fillMacros, tokenBudget, unreadHint) {
     const lines = [fillMacros(`[Runtime Entity: ${entity.name}]  (key: ${entity.key})`)];
     if (link?.note) lines.push(`Story note: ${link.note}`);
-    lines.push(fillMacros(renderStateLines(entity.state).filter(Boolean).join('\n')));
+    lines.push(fillMacros(renderStateLines(entity.state, unreadHint).filter(Boolean).join('\n')));
     const status = typeof entity.status === 'string' && entity.status && entity.status !== 'unknown' ? `Status: ${entity.status}` : '';
 
     let text = lines.filter(Boolean).join('\n');
@@ -389,8 +437,22 @@ function renderEntityBlock(entity, link, fillMacros, tokenBudget) {
     return text;
 }
 
+function describeClock(time, channel) {
+    /* Clock bootstrap: an uninitialized clock must still be visible, or the
+       model never learns the world has one. */
+    if (!time) return channel.clockStart;
+    return `In-story time: ${time.formatted} (${time.calendar}).${time.stale ? channel.clockStale : ''}`;
+}
+
+/* Thẻ giữ file lưu cũng có sheet riêng (Character State tạo cho mọi thẻ đang mở chat). Nó KHÔNG phải nhân vật:
+   lọt vào danh sách là AI đọc và ghi chỉ số vào đó. Khoá sheet: "character:<avatar>|name:<tên>". */
+function isHostSheet(entity) {
+    const [, avatar] = /^character:([^|]+)/.exec(String(entity.key ?? '')) ?? [];
+    return isInternalHost(avatar);
+}
+
 /* One compact directory line for a sheet that is NOT injected into the
-   prompt — counts only; the full state stays readable via state_get. */
+   prompt — counts only. */
 function formatDirectoryLine(entity) {
     const counts = [
         entity.stats ? `${entity.stats} stats` : '',
@@ -412,7 +474,7 @@ function formatDirectoryLine(entity) {
 
 /* `fillMacros(text)`: resolves macros for this chat's player. Sections marked
    `isFilled` already went through it; the caller fills the others. */
-export async function buildWorldStateContext(storyline, chatState, relevantLinks, fillMacros, budgetOverride = null) {
+export async function buildWorldStateContext(storyline, chatState, relevantLinks, fillMacros, { budgetOverride = null, type = null } = {}) {
     const info = {
         available: isWorldStateAvailable(),
         active: false,
@@ -426,6 +488,8 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         noStartingState: [],
         timeUninitialized: false,
         stateTokens: 0,
+        /* Câu nhắc cuối prompt khi AI phải dùng thẻ chữ; '' = không cần. */
+        textReminder: '',
         bridgeCalls: 0,
         errors: [],
         userState: 'unknown',
@@ -451,6 +515,8 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
     }
 
     const sections = [];
+    const { channel, protocol } = pickChannel(api, type);
+    info.textReminder = protocol?.reminder ?? '';
     /* budgetOverride lets the context planner tighten the totals when the
        prompt is overflowing: side entities drop, the player sheet (injected
        first below) stays as long as any room remains. */
@@ -511,7 +577,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         for (const { link, projection } of projections) {
             if (totalTokens >= totalBudget) break;
             const remaining = totalBudget - totalTokens;
-            const block = renderEntityBlock(projection, link, fillMacros, Math.min(perEntityBudget, remaining));
+            const block = renderEntityBlock(projection, link, fillMacros, Math.min(perEntityBudget, remaining), channel.unread);
             if (!block) continue;
             const tokens = estimateTokens(block);
             if (totalTokens + tokens > totalBudget) break;
@@ -530,7 +596,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         info.bridgeCalls += 1;
 
         if (userProbe.ok && userProbe.value?.ok) {
-            const block = renderEntityBlock(userProbe.value, null, fillMacros, Math.min(perEntityBudget, totalBudget - totalTokens));
+            const block = renderEntityBlock(userProbe.value, null, fillMacros, Math.min(perEntityBudget, totalBudget - totalTokens), channel.unread);
             if (block) {
                 const tokens = estimateTokens(block);
                 if (totalTokens + tokens <= totalBudget) {
@@ -576,7 +642,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
     }
 
     const seedHintLines = info.noStartingState.length
-        ? [fillMacros(`No sheet yet (create it with a state_update call when the character first matters): ${info.noStartingState.join(', ')}.`)]
+        ? [fillMacros(`No sheet yet (${channel.seed}): ${info.noStartingState.join(', ')}.`)]
         : [];
 
     if (entityBlocks.length) {
@@ -584,7 +650,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
             id: 'world_state',
             title: 'World Runtime State',
             text: [
-                'Runtime facts below are the current truth for this world (source: Character State). Keep them consistent; changes happen only via the Character State tools.',
+                `Runtime facts below are the current truth for this world (source: Character State). Keep them consistent; ${channel.facts}`,
                 ...entityBlocks,
                 ...seedHintLines,
             ].join('\n\n'),
@@ -604,9 +670,13 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
         });
     }
 
+    if (protocol && (entityBlocks.length || seedHintLines.length)) {
+        sections.push({ id: 'state_updates', title: 'State Updates', text: protocol.state, isFilled: true });
+    }
+
     /* Character State Directory (v0.1.16): every sheet that EXISTS but was
-       not injected above, one compact line each — the model knows all
-       entities and reads any full sheet on demand with state_get. Priority-0
+       not injected above, one compact line each, so the model knows all
+       entities. Priority-0
        entities are user-hidden from the prompt and stay out; scenes have
        their own section. */
     {
@@ -624,7 +694,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
             for (const [groupType, list] of Object.entries(overview.groups)) {
                 if (groupType === 'scene') continue;
                 for (const entity of Array.isArray(list) ? list : []) {
-                    if (!entity?.hasState) continue;
+                    if (!entity?.hasState || isHostSheet(entity)) continue;
                     const name = String(entity.name ?? '').trim();
                     if (!name || injected.has(name.toLowerCase())) continue;
                     if (Number(priorityMap[entity.key]) === 0) continue;
@@ -636,7 +706,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
             const listed = pending.slice(0, MAX_DIRECTORY_ENTITIES);
             const lines = listed.map((entity) => formatDirectoryLine(entity));
             if (pending.length > listed.length) {
-                lines.push(`\u2026 +${pending.length - listed.length} more (read with state_get).`);
+                lines.push(`\u2026 +${pending.length - listed.length} more (${channel.unread}).`);
             }
 
             if (lines.length) {
@@ -644,7 +714,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
                     id: 'world_state_directory',
                     title: 'Character State Directory',
                     text: [
-                        'Sheets that exist in this chat (source: Character State). Their values are NOT injected here to keep the prompt small — read the full sheet of any entity with the state_get tool (exact name as listed). Never invent stats for these entities; read them first.',
+                        `Sheets that exist in this chat (source: Character State). Their values are NOT injected here to keep the prompt small — ${channel.directory}`,
                         ...lines,
                     ].join('\n'),
                 });
@@ -665,7 +735,7 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
             info.bridgeCalls += 1;
             const projection = stateProbe.ok ? stateProbe.value : null;
             const sceneName = String(sceneKey).replace(/^scene:/, '');
-            const sceneLines = projection?.ok ? renderStateLines(projection.state) : [];
+            const sceneLines = projection?.ok ? renderStateLines(projection.state, channel.unread) : [];
 
             sections.push({
                 id: 'scene',
@@ -680,24 +750,14 @@ export async function buildWorldStateContext(storyline, chatState, relevantLinks
     if (supports('time') && typeof api.integration?.timeGet === 'function') {
         const timeProbe = safeCall('time', () => api.integration.timeGet());
         info.bridgeCalls += 1;
-
-        if (timeProbe.ok && timeProbe.value) {
-            info.time = timeProbe.value;
-            sections.push({
-                id: 'world_time',
-                title: 'World Time',
-                text: `In-story time: ${timeProbe.value.formatted} (${timeProbe.value.calendar}).${timeProbe.value.stale ? ' The clock is stale — advance it with state_advance_time when the story moves on.' : ''}`,
-            });
-        } else {
-            /* Clock bootstrap: an uninitialized clock must still be visible,
-               or the model never learns the world has one. */
-            info.timeUninitialized = true;
-            sections.push({
-                id: 'world_time',
-                title: 'World Time',
-                text: 'The in-story world clock exists but is not initialized yet. When the story establishes a starting moment, set it with the state_advance_time tool (it creates the clock on first use).',
-            });
-        }
+        info.time = (timeProbe.ok && timeProbe.value) || null;
+        info.timeUninitialized = !info.time;
+        sections.push({
+            id: 'world_time',
+            title: 'World Time',
+            text: protocol ? protocol.time : describeClock(info.time, channel),
+            isFilled: !!protocol,
+        });
     }
 
     info.unresolved = unresolvedLinks;

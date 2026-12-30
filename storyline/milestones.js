@@ -18,6 +18,7 @@ export const REFUSALS = {
     TURN_TAKEN: 'turn-taken',
     WRONG_TRIGGER: 'wrong-trigger',
     WITHDRAWN: 'withdrawn',
+    NO_MESSAGE: 'no-message',
 };
 
 /* ---- Điều kiện chỉ số ---- */

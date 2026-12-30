@@ -18,10 +18,10 @@ import { selectRelevantCharacters, getCardText, getCardBookEntries, truncateToTo
 import { getUsableFunctionsForChat, getEffectiveInstruction, isFunctionCallingAvailable, isToolPathUsable } from './functions.js';
 import { buildNpcSection, listNpcs, PROMPT_NPC_LIMIT } from './data.js';
 import { buildLorebookContext } from './lorebooks.js';
-import { buildWorldStateContext, isWorldStateAvailable, isWorldStateFunctionActive, resolveName } from './world-state-bridge.js';
+import { buildWorldStateContext, isWorldStateAvailable, isWorldStateFunctionActive, resolveName, stripStateMarkers } from './world-state-bridge.js';
 import { buildDiceContext, stripDiceMarkers } from './dice-weaver-bridge.js';
 import { buildMemoryContext, RECENT_WINDOW as RECENT_SCAN_MESSAGES } from './memory-weaver-bridge.js';
-import { buildMilestoneContext } from './milestone-prompt.js';
+import { buildMilestoneContext, buildTruthsSection } from './milestone-prompt.js';
 import { extractMilestoneTags, getSourceMessages, hasMilestones, isMilestoneInvocation } from './milestones.js';
 import { getHostInfo } from './host.js';
 import { fillPlayerMacros, loadPlayer } from './player.js';
@@ -52,6 +52,7 @@ const BUDGET_CUT_SCALE = [
     { id: 'truths', label: 'Older Truths', shrinks: true },
     { id: 'scene', label: 'Current Scene' },
     { id: 'world_time', label: 'World Time' },
+    { id: 'state_updates', label: 'State Updates' },
     { id: 'persona', label: 'Player Card (shortened)', shrinks: true },
 ];
 
@@ -122,7 +123,7 @@ function collectHistoryMessages(source, { minMessages = 0, maxTokens = Infinity,
             content = `(System record, not story text: the system already ran these tools through the tool interface. Never write a record like this in a reply.)\n${lines.join('\n')}`;
         } else {
             content = stripDiceMarkers(String(mes?.mes ?? '').trim());
-            if (!mes?.is_user) content = stripFakeToolTranscripts(content);
+            if (!mes?.is_user) content = stripFakeToolTranscripts(stripStateMarkers(content));
             if (!mes?.is_user && stripMilestoneTags) content = extractMilestoneTags(content).text;
         }
         if (!content) continue;
@@ -219,9 +220,9 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
         canCallTool: isToolPathUsable(type),
         isDiceToolActive: diceContext.info.usesTool === true,
     });
-    for (const section of milestoneContext.sections) {
-        addSection(section.id, section.title, section.text);
-    }
+    const truths = buildTruthsSection(milestoneContext.knownTruths.map(fillMacros));
+    addSection(truths.id, truths.title, truths.text, true);
+    addSection('milestones', 'Story Milestones', milestoneContext.text);
 
     addSection('guideline', 'Story Guidelines', storyline.promptGuideline);
 
@@ -265,7 +266,8 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
         if (functionsPrompt) {
             functionLines.push(`Game mechanics and rules for these functions:\n${functionsPrompt}`);
         }
-        if (!isFunctionCallingAvailable()) {
+        /* Chỉ khi có tool thật sự bị dừng: World State và Dice Roller đã tự đổi sang thẻ chữ. */
+        if (!isFunctionCallingAvailable() && activeFunctions.some(({ def }) => def.toolName)) {
             functionLines.push('NOTE: The current model or API does not support function calling, so these tools cannot actually run. Do not pretend to call them; continue writing the story normally.');
         }
         addSection('functions', 'Story Functions', functionLines.join('\n\n'));
@@ -360,7 +362,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     }
 
     const fillStateText = (text) => fillPlayerMacros(text, player);
-    let worldStateContext = await buildWorldStateContext(storyline, chatState, relevantLinks, fillStateText);
+    let worldStateContext = await buildWorldStateContext(storyline, chatState, relevantLinks, fillStateText, { type });
     for (const section of worldStateContext.sections) {
         addSection(section.id, section.title, section.text, section.isFilled);
     }
@@ -374,8 +376,9 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     tailInstructions = fillPlayerMacros(tailInstructions, player);
     tailInstructions += '\n' + PERSPECTIVE_INSTRUCTIONS[perspective];
     if (activeFunctions.length) {
-        const functionsReminder = storyline.functions?.reminder?.trim() || DEFAULT_FUNCTIONS_REMINDER;
-        tailInstructions += '\n\n' + fillPlayerMacros(functionsReminder, player);
+        const functionsReminder = storyline.functions?.reminder?.trim()
+            || (isFunctionCallingAvailable() ? DEFAULT_FUNCTIONS_REMINDER : worldStateContext.info.textReminder);
+        if (functionsReminder) tailInstructions += '\n\n' + fillPlayerMacros(functionsReminder, player);
     }
     /* Continue only means "extend the last reply" when the last message IS a
        story reply. After a tool-only turn the last message is a system
@@ -385,6 +388,9 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
     const lastMessage = chat[chat.length - 1];
     if (type === 'continue' && lastMessage && !lastMessage.is_user && !lastMessage.is_system) {
         tailInstructions += '\n\n' + CONTINUE_INSTRUCTION;
+    }
+    if (milestoneContext.reminder) {
+        tailInstructions += '\n\n' + milestoneContext.reminder;
     }
     if (type === 'impersonate') {
         tailInstructions += '\n\n' + IMPERSONATE_INSTRUCTION;
@@ -402,7 +408,7 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
        the remaining regular part #2+. */
     const shrunkBlocks = {
         characters: { text: characterParts.filter((_, index) => index === 0 || characterPartFull[index]).join('\n\n'), isFilled: true },
-        truths: { text: milestoneContext.recentTruths },
+        truths: { text: truths.recentTruths, isFilled: true },
         persona: { text: playerSection.shortText, isFilled: true },
     };
 
@@ -441,7 +447,8 @@ export async function buildStorylineContext({ type = 'normal', options = {} } = 
                 const minWorldBudget = Math.max(100, Math.min(roomForWorld, 800, estimateTokens(worldSection.text)));
                 if (roomForWorld >= 100) {
                     const capped = await buildWorldStateContext(storyline, chatState, relevantLinks, fillStateText, {
-                        maxTotalCharacterTokens: minWorldBudget,
+                        type,
+                        budgetOverride: { maxTotalCharacterTokens: minWorldBudget },
                     });
                     const preservedIds = new Set(kept.filter((section) => section.id !== 'world_state').map((section) => section.id));
                     const firstIndex = kept.findIndex((section) => section.id === 'world_state');

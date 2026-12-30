@@ -51,7 +51,10 @@ export function getUsableFunctionsForChat(storyline, chatState) {
 }
 
 export function getEffectiveInstruction(activeFunction) {
-    return String(activeFunction?.entry?.instruction ?? '').trim() || String(activeFunction?.def?.defaultInstruction ?? '');
+    const custom = String(activeFunction?.entry?.instruction ?? '').trim();
+    if (custom) return custom;
+    const { defaultInstruction = '', noToolInstruction = defaultInstruction } = activeFunction?.def ?? {};
+    return isFunctionCallingAvailable() ? defaultInstruction : noToolInstruction;
 }
 
 export function isFunctionCallingAvailable() {

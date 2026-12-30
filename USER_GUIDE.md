@@ -97,9 +97,11 @@ Click a row to open it:
 - **Reached when** — one of two kinds:
   - **A moment in the story**: the event that opens the secret. **Write the moment, not the answer**, because the AI reads this line from the start. Good: *{{user}} gets the Guildmaster alone and asks about the lamp.* Bad: *{{user}} learns that the Guildmaster put out the lamp.* It works best when it is something the player does: opens, asks, goes somewhere.
   - **A stat reaches a value**: a character, a number stat, ≥ / ≤ / =, and a value, such as *Lise · Trust ≥ 70*. Stats come from [Character State](#17-optional-integrations), a separate extension that keeps a sheet for each character; Storyline has none of its own, so this choice only shows up while Character State is running. Pick a cast member, *You (the player)*, or type any name; the stat box suggests the number stats on that character's sheet. Storyline compares the numbers itself, the AI has no say in it. Keep the **World State** add-on on, so that the storyteller follows the numbers.
-- **The truth** — the secret itself. For an ending: how the last scene should play out.
-- **Clues to plant** — what may slip out early. Give each milestone one or two; without them the storyteller has nothing to hint with and the secret arrives out of nowhere.
+- **The truth** — the secret to reveal or the event that must happen. For an ending, describe the final scene.
+- **Clues to plant** (up to 2,000 characters) — what may slip out early. Give each milestone one or two; without them the storyteller has nothing to hint with and the secret arrives out of nowhere.
 - **Hint for the player** — one line shown in the Story Hub while this is open. Empty shows "???".
+
+**When a milestone is reached**, the storyteller gets its truth in the scene instructions for one reply. From the following reply, the truth is an established fact and the next milestone and its clues become visible.
 
 To require two things ("she trusts you *and* she agrees to talk"), chain them: a stat milestone, then a moment milestone that opens after it.
 
@@ -152,7 +154,7 @@ Type what your character does; the assistant replies with narrative prose — pl
 
 1. Storyteller identity + perspective directive
 2. Story Context (AI plot)
-3. Truths Now Known and Story Milestones — only if the story has milestones or endings: the truths already reached, then the moments that are open now with their clues
+3. Truths Now Known and Story Milestones — established truths, then the scene just reached or the open moments and their clues, if any
 4. Story Guidelines
 5. Linked Lorebooks — one `Lorebook: <name>` block per linked book with matching entries
 6. Active add-ons' instructions (Story Functions)
@@ -225,7 +227,7 @@ Add-on rows in the editor and the Hub show what is missing, with a one-click fix
 | **Outdated** (*⚠ Update recommended*) | Installed and working, but older than the minimum version (section 17) — some features may be missing | **Update** — asks for confirmation, downloads the latest release and reloads the page |
 | **Switched off** | Installed and loaded, but turned off in its own settings | — turn it on in that extension's settings |
 
-If the model does not support function calling, tools are dropped but the guidance remains with an explicit "don't fake tool results" note, and the send-form button shows a warning state. Milestones still work: the AI marks them in its text instead.
+**Without function calling** (the model has none, or *Enable function calling* is off in AI Response Configuration), only the Name Generator pauses, and the send-form button shows a warning state for it. Everything else switches to short text blocks that the AI writes at the end of its reply and that you never see: milestones, dice, stat changes and the clock (the last two need Character State 3.7.3 or newer). Keep function calling on when your model has it: milestones and dice work far more reliably with it ([MODELS.md](MODELS.md) shows how much, model by model).
 
 ## 10. Custom prompts per chat
 Hub → **This chat's prompt overrides** (collapsed; opens by itself when an override is active), for this chat only:
@@ -317,12 +319,12 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 - When the add-on is active and Character State is installed, the Storyteller context gains: **World Runtime State** (player sheet first, then relevant cast, then always-inject entities — all budget-truncated, plus a BFS-collapsed `Custom:` section and notes), a **Character State Directory** (one compact line per not-yet-injected sheet, teaching the AI to read it with `state_get`), **Current Scene**, and **World Time**.
 - **Seeding**: linked cast sheets are created automatically (idempotently, never overwriting played state) when a session starts, when a chat opens, when the editor saves, or manually via Hub 🌱 / `/storyline seedcast`. Your `{{user}}` sheet is never seeded implicitly.
-- **State changes never happen implicitly**: the AI mutates state only through Character State's own validated tools, which work inside Storyline chats. Narrative prose is never auto-converted into state changes.
+- **State changes never happen implicitly**: the AI changes state only through Character State's own validated updates: its tools when function calling is available, otherwise its text blocks (`<STATE_UPDATE>` and `<TIME>`), which are hidden from the chat. Narrative prose is never auto-converted into state changes.
 - Without Character State: no sections, no crash. Without Storyline: Character State is untouched.
 
 ### Dice Weaver → *Dice Roller*
 
-- Storyline adds the *when to roll* layer (uncertain, meaningful actions only) and a mode-aware *how*: Function Call instructions, `<roll>` tag fallback, or a verbatim forced-roll directive for keyword triggers. The `roll_dice` tool belongs to Dice Weaver and works inside Storyline chats.
+- Storyline adds the *when to roll* layer (uncertain, meaningful actions only) and a mode-aware *how*: Function Call instructions when tools are available, the `<roll>` tag when they are not, or a verbatim forced-roll directive for keyword triggers. The `roll_dice` tool belongs to Dice Weaver and works inside Storyline chats.
 - `stripDiceMarkers` guarantees dice markers never re-enter the prompt through history.
 - Per-character dice rules configured in Dice Weaver apply when the AI passes a linked character's exact name (per-character *trigger* keywords are limited to global triggers inside Storyline chats — a known limitation).
 
@@ -335,7 +337,7 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 ## 18. Limitations
 
 - **Group chats** cannot host a Storyline (the Storyteller is a single narrative pipeline, not speaker selection).
-- **Text-completion APIs**: the overridden prompt is plain prose continuation (instruct-mode wrapping is bypassed); CFG guidance ≠ 1 is not overridden. Function calling requires a chat-completion API; on text APIs it degrades to inline guidance + warning.
+- **Text-completion APIs**: the overridden prompt is plain prose continuation (instruct-mode wrapping is bypassed); CFG guidance ≠ 1 is not overridden. Function calling requires a chat-completion API; on text APIs the add-ons use text blocks instead (section 9).
 - The **PromptManager token breakdown** (OpenAI-style) shows pre-override counts — cosmetic only.
 - **No background simulation**: the story advances only when you send a message or trigger a generation.
 - **Milestones keep the secret, not the AI's imagination.** The storyteller is not told the truth early, but it can still make up its own answer before you get there. If it does, swipe.
@@ -353,6 +355,8 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 **The assistant speaks with labels like `Name:`.** That's the model drifting from the output rules. Try a stronger Narration Style, an Output Reminder override, or remind it once in chat.
 
+**My preset's writing rules have no effect.** A story sends its own prompt instead of your preset's. Put your rules in the story's **Narration Style** (Editor → **Narration**), or in Story Hub → **Advanced** for one chat. If the AI ignores a rule, add it to **Output Reminder** in the same place: it is sent last, right before the reply, so it carries more weight. A custom reminder replaces the built-in one, so keep the built-in lines you still want (the box in Story Hub starts with them).
+
 **The prompt doesn't include my character.** Only characters **mentioned recently** (or marked *Always include*) are injected. Check `/storyline debug` → Runtime → *Characters in scene* and the **Relevant Characters** block: the character is either not matched, trimmed to budget, or the card was deleted (the Check tab of the editor flags missing cards).
 
 **I started a session but the chat has no greeting.** You picked **Blank start**, or the story has no openings — write the first move yourself. Cancel on the Start screen creates nothing.
@@ -365,7 +369,11 @@ Minimum versions this release is built for: **Character State 3.1.0**, **Dice We
 
 **Cast sheets in Character State are empty for a new session.** Sheets seed from the cards' starting state on session start / chat open / editor save. If a card has no starting state, it is reported — never invented. Use Hub 🌱 or `/storyline seedcast` to seed manually.
 
-**World Time shows a bootstrap note.** The clock is uninitialized; the AI advances it via `state_advance_time` on the first time-relevant turn.
+**World Time shows a bootstrap note.** The clock is uninitialized; the AI sets it on the first reply that lets time pass.
+
+**The clock or the stats do not move.** The AI has to report every change, and it can forget. Many models leave the clock alone when a reply covers only a minute or two; that is normal. If longer scenes or wounds are missed too: let the model think (*Reasoning Effort* medium), turn on *Enable function calling* (both in AI Response Configuration), update Character State, then try a stronger model. [MODELS.md](MODELS.md) has the numbers. You can always correct a value on the sheet or the clock by hand.
+
+**Which model should I use?** See [MODELS.md](MODELS.md): the models this extension was tested with, their settings and how they did.
 
 **The story reached the moment but no card appeared.** The AI did not report it. Hub → **Journey** → **⋯ → The story already got here**. If there are no milestone cards at all, check the *Show milestone cards in chat* switch in the same place.
 

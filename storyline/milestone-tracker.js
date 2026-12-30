@@ -78,7 +78,9 @@ function placeMark(storyline, messageId, entry, source) {
    Trả { ok, refusal }. */
 export function markMilestoneByHand(milestoneId) {
     const storyline = getActiveStoryline();
-    if (!storyline || !chat.length) throw new Error('[Storyline] No open story chat to mark a milestone in.');
+    if (!storyline) throw new Error('[Storyline] No open story chat to mark a milestone in.');
+    /* Dấu nằm trên một tin nhắn: phiên chưa có tin nào thì chưa có chỗ ghi. */
+    if (!chat.length) return { ok: false, refusal: REFUSALS.NO_MESSAGE };
     const journey = resolveJourney(storyline, chat);
     const entry = journey.entries.find((candidate) => candidate.definition.id === milestoneId);
     const refusal = getMarkRefusal(journey, entry, MARK_SOURCES.HAND);

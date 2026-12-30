@@ -51,7 +51,7 @@ export const MILESTONE_LIMITS = {
     title: 200,
     statName: 200,
     moment: 300,
-    clues: 600,
+    clues: 2000,
     truth: 2000,
     hint: 300,
     openInPrompt: 6,
@@ -144,6 +144,7 @@ export const DEFAULT_OUTPUT_REMINDER = [
     'Do not write {{user}}\'s words, actions, thoughts or decisions; stop at a moment where {{user}} can respond.',
     'No character-name prefixes, headings, analysis or out-of-story commentary.',
     'Exception: if the player\'s last message is a question to you as the storyteller, answer it first in one or two plain sentences, then continue the story.',
+    'Write plainly, in ordinary words: at most one comparison in the whole reply, and no line that sounds like a proverb or sums up the scene.',
 ].join('\n');
 
 export const PERSPECTIVE_INSTRUCTIONS = {
@@ -186,6 +187,17 @@ export const DEFAULT_FUNCTIONS_REMINDER = [
     'Story functions are active: call a tool before you narrate its result, and never invent a result yourself.',
     'Tool calls go through the tool interface only. Never type a tool call or its result into the reply (no lines like "state_update({...}) => OK"): written as text, it does not run and nothing changes.',
 ].join('\n');
+
+/* Các câu dùng chung cho hai bản lời dặn World State: có tool và không có tool. */
+const WORLD_STATE_RULES = {
+    INTRO: 'World State integration is active: the World Runtime State section in the context shows the current runtime state of relevant entities, plus the active scene and world time when available.',
+    FACTS: 'Consult that section for facts that must stay consistent (HP, trust, effects, inventory, relationships, time).',
+    STAT: 'If a value already exists as a STAT (money, HP, level, counters), change it via \"stats\"',
+    CUSTOM: 'never create a custom key that duplicates a stat name (any casing); custom holds only data with no stat counterpart.',
+    NEVER: 'NEVER auto-infer a state change from narrative prose alone ("Alice looks tired" is narration, not fatigue +10).',
+    NPC_ASK: 'When the user asks to track or create a NEW NPC (from the Known NPCs list or by name), create it by',
+    NPC_TAG: 'emitting ONE <SIDE_NPC_CREATE>{"name":"<exact spelling>","stats":{"<stat key from the sheet>":<value>}}</SIDE_NPC_CREATE> block in your reply text with its starting stats (plain stat keys copied from the sheet/world state; no _base/_max suffixes) — only when the user explicitly asks, never on your own; entries marked [tracked] already exist in Character State.',
+};
 
 export const BUILT_IN_FUNCTIONS = [
     {
@@ -269,7 +281,9 @@ export const BUILT_IN_FUNCTIONS = [
         toolSummary: 'Tools are provided by the Character State extension (state_get, state_update, state_history, state_add_effect, state_remove_effect, state_advance_time, state_relationships, UpdateCharacterState). This function only projects runtime data into the story context.',
         requires: 'The Character State extension (installed separately). When it is missing or the API is unavailable, this function is inactive and the story continues without runtime state.',
         tokenLimit: 500,
-        defaultInstruction: 'World State integration is active: the World Runtime State section in the context shows the current runtime state of relevant entities, plus the active scene and world time when available. A Character State Directory section lists every other sheet that exists in this chat (player, side NPCs, characters) with counts only \u2014 the full sheet of any entity is one state_get call away (read it when its values are NOT already in this conversation; never re-read a sheet you already have). Consult that section for facts that must stay consistent (HP, trust, effects, inventory, relationships, time). If a value already exists as a STAT (money, HP, level, counters), change it via \"stats\" in the state tools \u2014 never create a custom key that duplicates a stat name (any casing); custom holds only data with no stat counterpart. Runtime state changes ONLY through the Character State tools (state_get to read on demand, state_update / state_add_effect / state_remove_effect for changes, state_advance_time for the clock) — call them explicitly when the story demands a persistent change. NEVER auto-infer a state change from narrative prose alone ("Alice looks tired" is narration, not fatigue +10). IMPORTANT: state_get/state_update CANNOT create characters (unknown name = UNKNOWN_ENTITY). When the user asks to track or create a NEW NPC (from the Known NPCs list or by name), create it by calling the state_create_npc tool (name + starting stats) — or, when tools are unavailable, by emitting ONE <SIDE_NPC_CREATE>{"name":"<exact spelling>","stats":{"<stat key from the sheet>":<value>}}</SIDE_NPC_CREATE> block in your reply text with its starting stats (plain stat keys copied from the sheet/world state; no _base/_max suffixes) — only when the user explicitly asks, never on your own; entries marked [tracked] already exist in Character State. Always call tools through the tool interface; never write tool calls as text or XML in the reply (no <tool_calls>/<invoke> blocks), never emit tool-call syntax, JSON or meta commentary in the visible story text.',
+        defaultInstruction: `${WORLD_STATE_RULES.INTRO} A Character State Directory section lists every other sheet that exists in this chat (player, side NPCs, characters) with counts only \u2014 the full sheet of any entity is one state_get call away (read it when its values are NOT already in this conversation; never re-read a sheet you already have). ${WORLD_STATE_RULES.FACTS} ${WORLD_STATE_RULES.STAT} in the state tools \u2014 ${WORLD_STATE_RULES.CUSTOM} Runtime state changes ONLY through the Character State tools (state_get to read on demand, state_update / state_add_effect / state_remove_effect for changes, state_advance_time for the clock) — call them explicitly when the story demands a persistent change. ${WORLD_STATE_RULES.NEVER} IMPORTANT: state_get/state_update CANNOT create characters (unknown name = UNKNOWN_ENTITY). ${WORLD_STATE_RULES.NPC_ASK} calling the state_create_npc tool (name + starting stats) — or, when tools are unavailable, by ${WORLD_STATE_RULES.NPC_TAG} Always call tools through the tool interface; never write tool calls as text or XML in the reply (no <tool_calls>/<invoke> blocks), never emit tool-call syntax, JSON or meta commentary in the visible story text.`,
+        /* Dùng khi không gọi được tool: KHÔNG nhắc tên tool nào. */
+        noToolInstruction: `${WORLD_STATE_RULES.INTRO} ${WORLD_STATE_RULES.FACTS} ${WORLD_STATE_RULES.STAT} \u2014 ${WORLD_STATE_RULES.CUSTOM} Runtime state changes ONLY through the text blocks taught in the State Updates and World Time sections; when no section teaches one, nothing changes in this reply. ${WORLD_STATE_RULES.NEVER} ${WORLD_STATE_RULES.NPC_ASK} ${WORLD_STATE_RULES.NPC_TAG}`,
     },
     {
         id: 'dice_roller',

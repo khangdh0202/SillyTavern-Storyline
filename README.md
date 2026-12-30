@@ -39,6 +39,7 @@ Each secret of a story goes into a **milestone**: the moment that opens it, a fe
 - **Milestones and endings** — give a story secrets the AI does not know yet, and ways to close.
 - **Play as the card you pick** — the story calls you by the name on the card, your messages carry its name and picture, and your persona is no longer sent along.
 - **Fixes** — `{{char}}` in a character's card is that character's name, and text stats from Character State reach the AI as text. Since 0.5.1, detaching a story gives the AI's replies their old names back.
+- **Since 0.5.3** — with function calling off, stats and the clock keep going (with Character State 3.7.3), and there is a page of [tested models](MODELS.md).
 
 Every version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -83,12 +84,13 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 - 🎭 **Perspective per chat** — first, second (default) or third person, switchable mid-story from the Hub or `/storyline perspective 2`.
 - 🧠 **Token-smart** — relevance-scanned character blocks, budget truncation, a context budget planner that trims what it can to fit the model's real prompt window (with a `## Prompt Budget` note when blocks are cut), the last 30 recorded NPCs in the prompt with the full registry kept in the chat file, tiered memory recall — `/storyline debug` shows the exact block order, token sizes and any budget cuts, with a Copy button for the flattened prompt.
 - 🖼 **Yours to shape** — story banners (used as the story's chat avatar), multiple openings, a custom narration style per story and per chat, expandable editors with live token counters, a readiness checklist.
-- 🤝 **Sandboxed integrations** — world state reads are projections; state changes happen only through Character State's own tools; dice randomness comes only from Dice Weaver; the AI never writes memories itself.
+- 🤝 **Sandboxed integrations** — world state reads are projections; state changes happen only through Character State's own validated updates; dice randomness comes only from Dice Weaver; the AI never writes memories itself.
 
 ## Compatibility
 
 - SillyTavern **1.18.0+**
-- Chat completion APIs: full experience (native tool calling detected automatically). Text completion APIs: works, but function-calling degrades to inline guidance (milestones then reveal their truth one reply later) and instruct-mode wrapping is bypassed.
+- Chat completion APIs: full experience (native tool calling detected automatically). Text completion APIs: works. Without function calling, milestones, dice, stats and the clock use hidden text blocks instead (milestones then reveal their truth one reply later); instruct-mode wrapping is bypassed.
+- Tested models, recommended settings and results: **[MODELS.md](MODELS.md)**.
 - Single-character chats (group chats cannot host a Storyline).
 
 ## Installation
@@ -117,12 +119,13 @@ Clone the repository with git into an extensions folder, then reload SillyTavern
 
 📖 **[USER_GUIDE.md](USER_GUIDE.md)** — the full manual: every feature, every command, step by step.
 🇻🇳 **[USER_GUIDE.vi.md](USER_GUIDE.vi.md)** — tài liệu đầy đủ bằng tiếng Việt.
+🧪 **[MODELS.md](MODELS.md)** — which AI models were tested, with which settings, and how well they did.
 
 ## Optional companion extensions
 
 Storyline is designed to be the narrative layer on top of three optional, fully independent extensions:
 
-- **Character State** → *World State* add-on: live sheets for the player, cast and side NPCs, scenes and an in-story clock, projected into the Storyteller's context each turn. State changes happen only through its own validated tools.
+- **Character State** → *World State* add-on: live sheets for the player, cast and side NPCs, scenes and an in-story clock, projected into the Storyteller's context each turn. State changes happen only through its own validated updates.
 - **Dice Weaver** → *Dice Roller* add-on: single source of dice randomness with result cards in chat; Storyline adds the when-to-roll instructions and strips dice markers from history.
 - **Memory Weaver** → *Memory Keeper* add-on: background long-term memory, re-projected into the story as a budget-capped **Story Memories** block with tiered recall.
 

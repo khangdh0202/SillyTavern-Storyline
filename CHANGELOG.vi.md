@@ -4,6 +4,22 @@
 
 Những thay đổi đáng chú ý. Số phiên bản khớp với `manifest.json`.
 
+## [0.5.3] — 2026-12-30
+
+### Thêm mới
+- **Tắt function calling thì tiện ích không còn đứng hình.** Khi có Character State, người kể giờ báo thay đổi chỉ số và thời gian bằng thẻ chữ ngắn, được ẩn khỏi chat. Trước đây đồng hồ và sheet cứ đứng yên. Cần Character State 3.7.3 trở lên. Cột mốc và xúc xắc vẫn chạy đều hơn hẳn khi bật function calling.
+- **[Model đã thử](MODELS.vi.md)**: model AI nào đã được thử, với cài đặt gì, và kết quả ra sao.
+
+### Thay đổi
+- Khi tới một cột mốc, người kể nhận trọn sự thật của mốc đó cho cảnh ấy, và các mốc kế tiếp được giấu cho tới khi kể xong. Ngay trước khi viết, nó còn được nhắc phải kể cảnh đó.
+- Manh mối của một cột mốc dài được tới 2.000 ký tự.
+- Người kể được dặn viết bằng chữ bình dị hơn, ít ví von hơn. *Output Reminder* của riêng bạn vẫn thay thế phần này.
+- Xúc xắc: mỗi lượt AI chỉ được dạy một cách gieo, và gieo không cộng điểm khi nhân vật không có số cho chỉ số đó, thay vì tự bịa ra.
+
+### Sửa lỗi
+- Thẻ chỉ dùng để giữ file lưu bị liệt kê cho AI như một nhân vật có sheet, và đôi khi AI ghi thay đổi chỉ số vào đó. Giờ nó không còn trong danh sách.
+- Đánh dấu cột mốc bằng tay ở chat chưa có tin nhắn nào giờ có thông báo, thay vì bấm mà không thấy gì.
+
 ## [0.5.2] — 2026-12-27
 
 ### Sửa lỗi

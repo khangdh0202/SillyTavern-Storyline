@@ -49,7 +49,7 @@ FORMAT (all keys are optional except "title"; keep the key names exactly as writ
       "title": "Name of the milestone, max 200 characters. The player sees it once it is reached.",
       "after": "",
       "moment": "REACHED WHEN. The event that opens the secret, max 300 characters, e.g. {{user}} opens the sealed room.",
-      "clues": "CLUES. What the narrator may let slip before that, max 600 characters.",
+      "clues": "CLUES. What the narrator may let slip before that, max 2000 characters.",
       "truth": "THE TRUTH. The secret itself, max 2000 characters. The narrator is told only when the moment comes.",
       "hint": "HINT. One line that points the player toward it, max 300 characters."
     },
@@ -94,9 +94,10 @@ RULES:
 - The player character is {{user}}. In plotAI, promptGuideline, aiReminder, milestones and endings, write {{user}} to mean the player (it is replaced by the player's name). In firstMessages, do not use {{user}} — address the player as "you" (or by role, e.g. "the new keeper"), and never decide what the player says, thinks or does.
 - Secrets never go in plotAI, promptGuideline or aiReminder: the narrator reads those from the first turn and gives away what it knows. Write there only what people in this world believe. Every secret goes in the "truth" of a milestone or an ending. plotSummary must contain no spoilers.
 - Milestones are the secrets and turning points; endings are the ways the story can close. Give 2–5 milestones and 2–4 endings, at most 30 milestones and endings in total. A session reaches only one ending.
-- "moment" is something that happens in the story, never the answer behind it. Right: "{{user}} opens the sealed room". Wrong: "{{user}} learns that the king is dead". Best when it is something the player does: opens, asks, goes somewhere.
+- "moment" is something that happens in the story, never the answer behind it. The narrator has to recognize it without knowing the truth, so write what the player does: opens, asks, goes somewhere. Right: "{{user}} opens the sealed room", "{{user}} asks the innkeeper about the scar". Wrong: "{{user}} learns that the king is dead", "{{user}} finds out what the scar means".
+- One action must not fit two milestones or endings: a reply can reach only one of them, and the story may never get to the other. If an ending is "{{user}} burns the letter", no milestone can be "the letter is destroyed".
 - "clues" may point at the truth but must not state it. "hint" and "title" are read by the player: no spoilers in them.
-- "id" is a short unique name in lowercase. "after" is "" (it can happen at any time) or the id of a milestone listed ABOVE it; an ending may use any milestone. Use "after" when a secret makes no sense before another one is out.
+- "id" is a short unique name in lowercase. "after" is "" (it can happen at any time) or the id of a milestone listed ABOVE it; an ending may use any milestone. Use "after" when the moment cannot happen in the story before another secret is out. If the player could simply do it at any time, such as reading a letter in their pocket, leave it "": nothing is revealed while a moment is locked. To make it come later, put an obstacle in the story.
 - Each milestone or ending has either "moment" or "stat", not both. Use "stat" only if "functions.entries" includes world_state. "op" is ">=", "<=" or "=".
 - Give 1–3 openings in firstMessages, each a different way into the story.
 - perspective is "second" (you), "first" (I) or "third" (he/she/they, by name).
@@ -164,10 +165,10 @@ A milestone is a secret or a turning point. The narrator knows the moment and th
 | --- | --- | --- | --- |
 | `id` | — | Nobody | A short unique name, such as `founding-book`. Sessions remember what was reached by this id, so don't change it once people play the story. |
 | `title` | Title | The player, once reached. Never sent to the AI | A short name, max 200 characters. |
-| `after` | Opens after | — | `""` for anytime, or the `id` of a milestone listed above. An ending may use any milestone. |
-| `moment` | Reached when: A moment in the story | The AI, while it is open | The event that opens the secret, max 300 characters. Write the moment, not the answer; best when it is something the player does. |
+| `after` | Opens after | — | `""` for anytime, or the `id` of a milestone listed above. An ending may use any milestone. Nothing is revealed while it is locked, so leave it empty if the player could do it at any time. |
+| `moment` | Reached when: A moment in the story | The AI, while it is open | The event that opens the secret, max 300 characters. Write the moment, not the answer: something the player does, which the narrator can recognize without knowing the truth. |
 | `stat` | Reached when: A stat reaches a value | — | Instead of `moment`: `{ "character", "name", "op", "value" }`. `op` is `">="`, `"<="` or `"="`. `character` is the exact name, or `{{user}}` for the player. Needs the Character State extension. |
-| `clues` | Clues to plant | The AI, while it is open | What may slip out early, max 600 characters. Without clues the narrator has nothing to plant. |
+| `clues` | Clues to plant | The AI, while it is open | What may slip out early, max 2000 characters. Without clues the narrator has nothing to plant. |
 | `truth` | The truth | The AI, only once reached | The secret itself, max 2000 characters. For an ending: how the last scene plays out. |
 | `hint` | Hint for the player | The player, while it is open. Never sent to the AI | One line, max 300 characters. Empty shows "???". |
 

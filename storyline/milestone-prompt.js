@@ -33,25 +33,38 @@ const TAG_INSTRUCTION = `${REACHED_RULE} When a moment is reached, write up to i
 const REFUSED_CALL_NOTE = `Your last \`${MILESTONE_TOOL_NAME}\` call was not accepted, so nothing has been revealed. Do not call it again in this reply; carry on with the story.`;
 const NUDGE = 'The story has gone a while without reaching any of these moments. If the scene allows it, let a clue surface or bring one of them closer. Do not force it.';
 
+/* Nhắc lại ở CUỐI prompt. Chỉ dặn trong Story Milestones thì lời đó nằm xa trên lịch sử chat: người chơi hỏi
+   "chuyện gì vậy?" là AI né theo UNLISTED_RULE và bỏ luôn cảnh phải kể. KHÔNG nhắc nội dung bí mật ở đây. */
+const SCENE_REMINDER = 'The story has just reached a moment: see the top of Story Milestones. Unless your last reply already showed that scene, write it in this reply, even if the player asked about something else. What is described there happens or comes out now, on the page.';
+
 const ENDING_INSTRUCTION = 'This is the ending the author wrote. Bring the story to it in this reply and close the final scene. The rule against wrapping up the story does not apply here. If your last reply already told this ending, do not tell it again.';
 
-/* `limit`: chỉ giữ chừng này sự thật mới nhất. */
-function buildTruthsText(reached, limit = Infinity) {
-    const truths = reached.filter((entry) => entry.definition.truth.trim()).slice(-limit);
-    if (!truths.length) return '';
-    return [TRUTHS_INTRO, ...truths.map((entry) => `[${entry.code}] ${entry.definition.truth.trim()}`)].join('\n\n');
+/* Hai bản phải dùng lại cùng những dòng đã điền macro, kể cả khi tràn. */
+export function buildTruthsSection(lines) {
+    const format = (items) => items.length ? [TRUTHS_INTRO, ...items].join('\n\n') : '';
+    return {
+        id: 'truths',
+        title: TRUTHS_TITLE,
+        text: format(lines),
+        recentTruths: format(lines.slice(-MILESTONE_LIMITS.truthsKeptOnOverflow)),
+    };
 }
 
 function describeArrival(entry) {
-    const { moment, truth } = entry.definition;
+    const { moment } = entry.definition;
+    const truth = entry.definition.truth.trim();
     const arrival = `The story has just reached ${entry.isEnding ? 'its ending, ' : ''}[${entry.code}]${moment.trim() ? `: ${moment.trim()}` : '.'}`;
     const lines = [arrival];
+    if (truth) {
+        lines.push('This is what the scene must now bring out. The player has not seen it yet:', truth);
+    }
     if (entry.isEnding) {
-        if (truth.trim()) lines.push(`Its final scene is described under ${TRUTHS_TITLE}.`);
         lines.push(ENDING_INSTRUCTION);
     } else {
-        if (truth.trim()) lines.push(`Its truth is listed under ${TRUTHS_TITLE}.`);
-        lines.push('Write that scene now and let the truth come out in it. If your last reply already showed it, carry on from there.');
+        lines.push(truth
+            ? 'Write that scene now: in this reply the truth comes out, or the event happens, on the page. Do not hint at it and move on, and do not start anything that belongs later in the story.'
+            : 'Write that scene now.');
+        if (entry.mark.source !== MARK_SOURCES.TOOL) lines.push('If your last reply already showed it, carry on from there.');
     }
     return lines.join('\n');
 }
@@ -68,7 +81,7 @@ function describeOpenEntry(entry) {
 /* Những mục AI được thấy. Kết cục luôn được chừa chỗ: cột mốc chiếm hết thì AI
    không biết truyện khép lại được, và truyện không bao giờ kết. */
 function listOpenEntries(journey) {
-    if (journey.ending) return [];
+    if (journey.ending || journey.reached.some((entry) => entry.isAwaitingScene)) return [];
     const listed = journey.open
         .map((entry) => ({ entry, text: describeOpenEntry(entry) }))
         .filter(({ text }) => text);
@@ -128,21 +141,20 @@ function buildOpenText(journey, messages, { type, canCallTool, isDiceToolActive 
     return parts.join('\n\n');
 }
 
-/* `messages`: phần chat được tính (khi swipe đã bỏ tin đang viết lại).
-   `recentTruths`: bản rút gọn của block sự thật, dùng khi prompt tràn. */
+/* Khi swipe, messages đã bỏ tin đang viết lại. `reminder`: câu nhắc cho phần cuối prompt. */
 export function buildMilestoneContext(storyline, messages, options) {
-    if (!hasMilestones(storyline)) return { sections: [], recentTruths: '', journey: null };
+    if (!hasMilestones(storyline)) return { knownTruths: [], text: '', reminder: '', journey: null };
 
     const journey = resolveJourney(storyline, messages);
     const arrivals = writesNewReply(options.type) ? journey.reached.filter((entry) => entry.isAwaitingScene) : [];
     const openText = buildOpenText(journey, messages, options);
 
     return {
-        sections: [
-            { id: 'truths', title: TRUTHS_TITLE, text: buildTruthsText(journey.reached) },
-            { id: 'milestones', title: 'Story Milestones', text: [...arrivals.map(describeArrival), openText].filter(Boolean).join('\n\n') },
-        ],
-        recentTruths: buildTruthsText(journey.reached, MILESTONE_LIMITS.truthsKeptOnOverflow),
+        knownTruths: journey.reached
+            .filter((entry) => !arrivals.includes(entry) && entry.definition.truth.trim())
+            .map((entry) => `[${entry.code}] ${entry.definition.truth.trim()}`),
+        text: [...arrivals.map(describeArrival), openText].filter(Boolean).join('\n\n'),
+        reminder: arrivals.length ? SCENE_REMINDER : '',
         journey,
     };
 }

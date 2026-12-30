@@ -57,6 +57,8 @@ function getWording(isEnding) {
 
 /* ---- Ô nhập ---- */
 
+const ARC_LONG_TEXT_ROWS = 4;
+
 const AUDIENCES = {
     AI: () => ({ tone: 'ai', icon: 'fa-robot', label: tr('Sent to AI') }),
     AI_WHEN_REACHED: () => ({ tone: 'reached', icon: 'fa-lock', label: tr('Sent to AI when reached') }),
@@ -226,12 +228,12 @@ function buildRow(editor, draft, { isEnding }) {
     const after = makeEl('select', 'storyline_control');
     after.addEventListener('change', () => { draft.after = after.value; });
     const trigger = buildTriggerField(draft, wording, editor.host);
-    const truth = buildTextControl(draft, 'truth', { rows: 4, placeholder: wording.truth });
+    const truth = buildTextControl(draft, 'truth', { rows: ARC_LONG_TEXT_ROWS, placeholder: wording.truth });
 
     const extras = makeEl('details', 'storyline_arc_extras');
     extras.append(
         makeEl('summary', '', tr('Clues and player hint')),
-        buildField(tr('Clues to plant'), buildTextControl(draft, 'clues', { rows: 3, placeholder: wording.clues }), {
+        buildField(tr('Clues to plant'), buildTextControl(draft, 'clues', { rows: ARC_LONG_TEXT_ROWS, placeholder: wording.clues }), {
             audience: AUDIENCES.AI,
             hint: tr('What the storyteller may let slip before the story gets here.'),
         }),

@@ -49,7 +49,7 @@ FORMAT (all keys are optional except "title"; keep the key names exactly as writ
       "title": "Name of the milestone, max 200 characters. The player sees it once it is reached.",
       "after": "",
       "moment": "REACHED WHEN. The event that opens the secret, max 300 characters, e.g. {{user}} opens the sealed room.",
-      "clues": "CLUES. What the narrator may let slip before that, max 600 characters.",
+      "clues": "CLUES. What the narrator may let slip before that, max 2000 characters.",
       "truth": "THE TRUTH. The secret itself, max 2000 characters. The narrator is told only when the moment comes.",
       "hint": "HINT. One line that points the player toward it, max 300 characters."
     },
@@ -94,9 +94,10 @@ RULES:
 - The player character is {{user}}. In plotAI, promptGuideline, aiReminder, milestones and endings, write {{user}} to mean the player (it is replaced by the player's name). In firstMessages, do not use {{user}} — address the player as "you" (or by role, e.g. "the new keeper"), and never decide what the player says, thinks or does.
 - Secrets never go in plotAI, promptGuideline or aiReminder: the narrator reads those from the first turn and gives away what it knows. Write there only what people in this world believe. Every secret goes in the "truth" of a milestone or an ending. plotSummary must contain no spoilers.
 - Milestones are the secrets and turning points; endings are the ways the story can close. Give 2–5 milestones and 2–4 endings, at most 30 milestones and endings in total. A session reaches only one ending.
-- "moment" is something that happens in the story, never the answer behind it. Right: "{{user}} opens the sealed room". Wrong: "{{user}} learns that the king is dead". Best when it is something the player does: opens, asks, goes somewhere.
+- "moment" is something that happens in the story, never the answer behind it. The narrator has to recognize it without knowing the truth, so write what the player does: opens, asks, goes somewhere. Right: "{{user}} opens the sealed room", "{{user}} asks the innkeeper about the scar". Wrong: "{{user}} learns that the king is dead", "{{user}} finds out what the scar means".
+- One action must not fit two milestones or endings: a reply can reach only one of them, and the story may never get to the other. If an ending is "{{user}} burns the letter", no milestone can be "the letter is destroyed".
 - "clues" may point at the truth but must not state it. "hint" and "title" are read by the player: no spoilers in them.
-- "id" is a short unique name in lowercase. "after" is "" (it can happen at any time) or the id of a milestone listed ABOVE it; an ending may use any milestone. Use "after" when a secret makes no sense before another one is out.
+- "id" is a short unique name in lowercase. "after" is "" (it can happen at any time) or the id of a milestone listed ABOVE it; an ending may use any milestone. Use "after" when the moment cannot happen in the story before another secret is out. If the player could simply do it at any time, such as reading a letter in their pocket, leave it "": nothing is revealed while a moment is locked. To make it come later, put an obstacle in the story.
 - Each milestone or ending has either "moment" or "stat", not both. Use "stat" only if "functions.entries" includes world_state. "op" is ">=", "<=" or "=".
 - Give 1–3 openings in firstMessages, each a different way into the story.
 - perspective is "second" (you), "first" (I) or "third" (he/she/they, by name).
@@ -164,10 +165,10 @@ Cột mốc (milestone) là một bí mật hoặc một bước ngoặt. Ngư�
 | --- | --- | --- | --- |
 | `id` | — | Không ai | Tên ngắn, không trùng, ví dụ `founding-book`. Phiên chơi nhớ những gì đã tới theo id này, nên đừng đổi khi truyện đã có người chơi. |
 | `title` | Title | Người chơi, khi đã tới. Không bao giờ gửi cho AI | Tên ngắn, tối đa 200 ký tự. |
-| `after` | Opens after | — | `""` là lúc nào cũng được, hoặc `id` của một cột mốc nằm phía trên. Kết cục dùng được mọi cột mốc. |
-| `moment` | Reached when: A moment in the story | AI, khi đang mở | Sự kiện mở ra bí mật, tối đa 300 ký tự. Viết khoảnh khắc, đừng viết đáp án; tốt nhất là việc người chơi làm. |
+| `after` | Opens after | — | `""` là lúc nào cũng được, hoặc `id` của một cột mốc nằm phía trên. Kết cục dùng được mọi cột mốc. Đang khoá thì không có gì được tiết lộ, nên việc gì người chơi làm được bất cứ lúc nào thì để trống. |
+| `moment` | Reached when: A moment in the story | AI, khi đang mở | Sự kiện mở ra bí mật, tối đa 300 ký tự. Viết khoảnh khắc, đừng viết đáp án: một việc người chơi làm, mà AI nhận ra được dù chưa biết sự thật. |
 | `stat` | Reached when: A stat reaches a value | — | Dùng thay cho `moment`: `{ "character", "name", "op", "value" }`. `op` là `">="`, `"<="` hoặc `"="`. `character` là tên chính xác, hoặc `{{user}}` cho người chơi. Cần extension Character State. |
-| `clues` | Clues to plant | AI, khi đang mở | Những gì được hé ra sớm, tối đa 600 ký tự. Không có manh mối thì người kể không có gì để gieo. |
+| `clues` | Clues to plant | AI, khi đang mở | Những gì được hé ra sớm, tối đa 2000 ký tự. Không có manh mối thì người kể không có gì để gieo. |
 | `truth` | The truth | AI, chỉ khi đã tới | Chính là điều bí mật, tối đa 2000 ký tự. Với kết cục: cảnh cuối diễn ra thế nào. |
 | `hint` | Hint for the player | Người chơi, khi đang mở. Không bao giờ gửi cho AI | Một dòng, tối đa 300 ký tự. Bỏ trống thì hiện "???". |
 
